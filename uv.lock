@@ -70,7 +70,7 @@ source = { editable = "examples/spindle-sample/packages/sample-planning" }
 
 [[package]]
 name = "spindle"
-version = "0.4.2"
+version = "0.5.0"
 source = { editable = "." }
 
 [package.optional-dependencies]

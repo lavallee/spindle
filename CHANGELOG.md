@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+- `spindle house setup` adds Pi (`~/.pi/agent/AGENTS.md`, honoring
+  `PI_CODING_AGENT_DIR`) and oh-my-pi (`~/.omp/agent/AGENTS.md`). Both get the
+  rules block only, because their skill discovery already reads
+  `~/.agents/skills` or `~/.claude/skills`; linking the kernel again would list
+  each skill twice. Both were verified on Pi 1.6.0 and omp 18.4.9 with a canary
+  instruction.
+- `spindle house status --json` reports the house digest, each block's
+  installed digest, and the hand-written text around the block (bytes, digest,
+  and `changed_since_setup`). Setup records that text's digest; status reports
+  it and never edits it. Installs that predate this report `null` until the next
+  setup.
+
 - Rewrote the documentation around the house, the catalog, and per-task skill
   selection: new House and Catalog pages, a reworked overview, rationale,
   guide recipes, and README. `scripts/build_docs.py` writes the shared nav and

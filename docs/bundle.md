@@ -37,7 +37,7 @@ find · use · brief · report
 
 ```text
 # install the CLI, then point this machine at your house
-$ uv tool install "git+https://github.com/lavallee/spindle@v0.4.2"
+$ uv tool install "git+https://github.com/lavallee/spindle@v0.5.0"
 $ spindle house init ~/src/my-skills/house
 $ spindle house setup                # rules + kernel into every harness found
 $ spindle catalog sync               # export pinned sources, build the index
@@ -331,6 +331,8 @@ house v0.3.0 at ~/src/my-skills/house
 | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
 | Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | Hermes | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` |
+| Pi | `~/.pi/agent/AGENTS.md` | none; Pi reads `~/.agents/skills/` |
+| oh-my-pi (`omp`) | `~/.omp/agent/AGENTS.md` | none; omp reads the Claude and Codex roots |
 
 **What setup will not touch:** Text outside the managed block is never edited. A skill link is created or retargeted only when it is missing, dead, recorded as installed by an earlier `setup`, or an older Spindle render. Anything else is reported as a conflict and left alone. `--prune-dangling` also removes dead symlinks from those skill directories, and `spindle house remove` undoes the setup for a harness.
 
@@ -1135,7 +1137,7 @@ Set up a house and a catalog first; that covers most days. When a skill has to b
 
 ```text
 # the CLI, pinned to a release
-$ uv tool install "git+https://github.com/lavallee/spindle@v0.4.2"
+$ uv tool install "git+https://github.com/lavallee/spindle@v0.5.0"
 # a dedicated clone of the repository that holds your house
 $ git clone https://github.com/you/my-skills ~/.local/share/spindle/house
 $ spindle house init ~/.local/share/spindle/house/house
