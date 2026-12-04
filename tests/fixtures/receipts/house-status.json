@@ -1,0 +1,20 @@
+{
+ "house": {
+  "version": "0.2.0",
+  "digest": "sha256:9ddcd1e7e68746e7"
+ },
+ "harnesses": {
+  "claude": {
+   "rules": {
+    "installed_digest": "sha256:9ddcd1e7e68746e7",
+    "state": "current"
+   }
+  },
+  "codex": {
+   "rules": {
+    "installed_digest": "sha256:9ddcd1e7e68746e7",
+    "state": "current"
+   }
+  }
+ }
+}

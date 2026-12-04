@@ -15,6 +15,7 @@ printed by `spindle schema <name>`.
 | `spindle.evaluation-receipt/v2` | `evaluation-receipt` | `eval run` | promotion, blend eval gates |
 | `spindle.judge-request/v1` | `judge-request` | Spindle, to a judge command's stdin | judge commands |
 | `spindle.judge-response/v1` | `judge-response` | a judge command's stdout | Spindle |
+| `spindle.receipts/v1` | `receipts` | `spindle-lab receipts --json` | digests, promotion review, observability |
 
 Rules for producers and consumers:
 

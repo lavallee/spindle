@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/receipts.v1.schema.json",
+  "title": "spindle.receipts/v1",
+  "description": "Runtime receipts: coverage and outcome joined from a job runner's records (origin.task_type, origin.composition, origin.skills, status, attempt accounting), each host's `spindle house status`, and `spindle.outcome/v1` reports. Printed by `spindle receipts --json` (spindle-lab). Read-only: it observes and never blocks or paces anything. Producers: Spindle. Consumers: digests, promotion review, observability.",
+  "type": "object",
+  "required": [
+    "schema",
+    "observed_at",
+    "window",
+    "house",
+    "sources",
+    "totals",
+    "coverage",
+    "outcomes",
+    "gaps"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.receipts/v1"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "since",
+        "until"
+      ],
+      "properties": {
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "house": {
+      "type": "object",
+      "required": [
+        "version",
+        "digest"
+      ],
+      "description": "The reference house: this host's `spindle house status`. `house_current` compares each host against its digest.",
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "host",
+          "jobs"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "state_dir": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "jobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "house_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where this host's house status came from: live, ssh, or a fleet inventory with its time."
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "jobs",
+        "outcome_reports",
+        "outcome_reports_in_window",
+        "outcome_reports_joined"
+      ],
+      "properties": {
+        "jobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome_reports_in_window": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome_reports_joined": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "by_host",
+        "by_harness",
+        "by_host_harness"
+      ],
+      "properties": {
+        "by_host": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "by_harness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "by_host_harness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          }
+        }
+      }
+    },
+    "outcomes": {
+      "type": "object",
+      "required": [
+        "by_task_type",
+        "by_skills",
+        "by_task_type_and_skills"
+      ],
+      "properties": {
+        "by_task_type": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "by_skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "by_task_type_and_skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What could not be observed, in plain words."
+    }
+  },
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "required": [
+        "jobs",
+        "task_type",
+        "task_type_classified",
+        "brief",
+        "skills_offered",
+        "house_applicable",
+        "house_current",
+        "house_unknown",
+        "share",
+        "brief_house_versions"
+      ],
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "string",
+          "description": "The harness whose house rules the job ran under, from the runner backend; `(none)` for backends that load no house rules (somm, noop, chip)."
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "task_type": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs whose origin carries a task_type record."
+        },
+        "task_type_classified": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs whose task type is a label other than `unknown`."
+        },
+        "brief": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs that got a skills brief back (skills `offered` or `none-fit`)."
+        },
+        "skills_offered": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs whose brief offered at least one skill."
+        },
+        "house_applicable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs on a backend that loads house rules."
+        },
+        "house_current": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Applicable jobs whose host has this harness's house rules installed at the reference digest and current. This is the host's state now, not at job time."
+        },
+        "house_unknown": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Applicable jobs on a host whose house status could not be read; excluded from share.house_current."
+        },
+        "share": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "task_type",
+            "task_type_classified",
+            "brief",
+            "skills_offered",
+            "house_current"
+          ],
+          "properties": {
+            "task_type": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "task_type_classified": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "brief": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "skills_offered": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "house_current": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "brief_house_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "House version each brief recorded (its catalog index's), with counts."
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "required": [
+        "jobs",
+        "succeeded",
+        "failed",
+        "escalated",
+        "cancelled",
+        "active",
+        "settled",
+        "success_rate",
+        "failure_rate",
+        "reports",
+        "cost_usd",
+        "job_ids"
+      ],
+      "properties": {
+        "task_type": {
+          "type": "string",
+          "description": "First task-type label; `(none)` when the job carries no task_type record."
+        },
+        "skills": {
+          "type": "string",
+          "description": "The runner's origin.composition.skills (`offered`, `none-fit`, `unavailable`, `disabled`, `not-harness`, `error`), or `not-composed`."
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "succeeded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs not yet terminal (queued, running, waiting)."
+        },
+        "settled": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "succeeded + failed + escalated; cancelled jobs are excluded."
+        },
+        "success_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "succeeded / settled."
+        },
+        "failure_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "(failed + escalated) / settled."
+        },
+        "reports": {
+          "type": "object",
+          "required": [
+            "accepted",
+            "rejected",
+            "mixed",
+            "unknown"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "accepted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rejected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mixed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "description": "`spindle report` verdicts joined to these jobs by job id, else by selection id."
+        },
+        "cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Sum of harness-reported accounting.cost_usd over the jobs' attempts; null when none reported a cost."
+        },
+        "job_ids": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Job ids by status, for drill-down."
+        }
+      }
+    }
+  }
+}

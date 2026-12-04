@@ -26,3 +26,5 @@ jobs:
         run: bash scripts/ci-composition.sh
         env:
           PYTHON_VERSION: ${{ matrix.python-version }}
+      - name: Runtime receipts contract
+        run: bash scripts/ci-receipts.sh

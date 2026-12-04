@@ -25,7 +25,7 @@ from . import distributions as distributions_mod
 from . import doctrine as doctrine_mod
 from . import evaluation as evaluation_mod
 from . import hooks as hooks_mod
-from . import contracts, house_cli
+from . import contracts, house_cli, receipts
 from . import inventory as inventory_mod
 from . import intent as intent_mod
 from . import ledger as ledger_mod
@@ -5309,6 +5309,7 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
 
     house_cli.register(sub)
     contracts.register(sub)
+    receipts.register(sub)
     if only is not None:
         # One tool's view (spindle-ctl, spindle-lab; see spindle.tools).
         for name in [name for name in sub.choices if name not in only]:

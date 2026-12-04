@@ -36,6 +36,7 @@ SCHEMAS = {
     "evaluation-receipt": "evaluation-receipt.v2.schema.json",
     "judge-request": "judge-request.v1.schema.json",
     "judge-response": "judge-response.v1.schema.json",
+    "receipts": "receipts.v1.schema.json",
 }
 
 
