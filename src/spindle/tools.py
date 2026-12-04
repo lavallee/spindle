@@ -12,7 +12,8 @@ They have different callers and cadences and share no state files (see
     The control plane for installed skills: custody, leases, adoption, startup,
     harness realization.
 ``spindle-lab``
-    The evaluation lab: paired evaluation runs and promotion evidence.
+    The evaluation lab: paired evaluation runs, promotion evidence, and
+    runtime receipts (coverage and outcome joined from job records).
 
 ``spindle`` keeps every command, for compatibility.
 
@@ -31,7 +32,7 @@ import sys
 SELECTOR_COMMANDS = frozenset(
     {"house", "catalog", "find", "brief", "use", "report", "usage", "schema", "blend"}
 )
-LAB_COMMANDS = frozenset({"eval", "optimize", "chippability"})
+LAB_COMMANDS = frozenset({"eval", "optimize", "chippability", "receipts"})
 CONTROL_PLANE_COMMANDS = frozenset({
     # custody and source trust
     "inspect", "source", "vendor", "package", "dist", "skill", "capability",

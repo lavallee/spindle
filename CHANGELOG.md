@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- `spindle receipts` (`spindle-lab receipts`): runtime receipts as a join, not
+  new hooks. It reads a job runner's records (`origin.task_type`,
+  `origin.composition`, `origin.skills`, status and attempt accounting) with
+  `--jobs-state DIR` and, with `--host HOST=DIR`, on other hosts over ssh; each
+  host's `spindle house status` (live, over ssh, or from `--fleet-json`); and
+  the `spindle.outcome/v1` reports in `usage.jsonl`. It prints coverage per
+  host and per harness (share of jobs with a task type, with a brief, with
+  skills offered, and on a harness whose house rules are at the current digest)
+  and outcome (success and failure rates, `report` verdicts, cost, job ids) by
+  task type and by skills state, plus the gaps it could not observe. The output
+  schema is `spindle.receipts/v1` (`spindle schema receipts`); CI runs
+  `scripts/ci-receipts.sh` against fixed fixtures. Read-only: it never blocks or
+  paces anything.
+
 ## [0.6.0] - 2026-12-04
 
 Upgrading: if you used the built-in hosted judge, install a judge command for

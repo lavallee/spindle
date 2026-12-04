@@ -1,0 +1,2 @@
+{"kind": "outcome", "ts": "2026-12-04T10:30:00Z", "job": "20261204T100000_aaaaaa", "selection": "sel_1", "outcome": "accepted"}
+{"kind": "outcome", "ts": "2026-12-04T11:30:00Z", "job": null, "selection": "sel_2", "outcome": "rejected"}
