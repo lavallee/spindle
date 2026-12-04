@@ -150,7 +150,7 @@ def scan(source: Source, root: Path, commit: str | None, kernel: frozenset[str])
             "words": len(body.split()),
             "requires_install": bool(_INSTALL_PATH.search(body)),
             "risks": sorted(
-                {finding["category"] for finding in trust._static_risk_findings(skill_dir)}
+                {finding["category"] for finding in trust.static_risk_findings(skill_dir)}
             ),
             "kernel": name in kernel,
             "excerpt": body[:EXCERPT_CHARS],

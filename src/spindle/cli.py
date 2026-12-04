@@ -4078,9 +4078,9 @@ def _add_candidate_source_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="spindle",
+        prog=prog,
         description=(
             "Spindle — evidence-bearing skill inspection, composition, "
             "activation, evaluation, and custody"
@@ -5309,6 +5309,13 @@ def main(argv=None) -> int:
 
     house_cli.register(sub)
     contracts.register(sub)
+    if only is not None:
+        # One tool's view (spindle-ctl, spindle-lab; see spindle.tools).
+        for name in [name for name in sub.choices if name not in only]:
+            del sub.choices[name]
+        sub._choices_actions[:] = [
+            action for action in sub._choices_actions if action.dest in only
+        ]
 
     parse_argv = list(argv) if argv is not None else sys.argv[1:]
     launch_args: list[str] = []

@@ -30,6 +30,8 @@ Rules for producers and consumers:
 
 ## Failure policy, per seam
 
+See also [tools.md](tools.md) for the policy by tool.
+
 | Seam | On failure |
 | --- | --- |
 | Judge (optional judgment) | Next judge in the chain, then the lexical shortlist, with a `judge_note`. Never fails `find` or `brief`. |

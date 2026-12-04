@@ -7,6 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- The selector, control plane and lab are separately runnable:
+  `spindle-select`, `spindle-ctl` and `spindle-lab` each offer only their own
+  commands (`spindle` keeps all of them). The selector no longer imports the
+  installed-package and legacy modules (`trust.static_risk_findings` is now
+  public; `intent` loads package lookups lazily). See `docs/tools.md` for the
+  single owner of harness mutation and the failure policy per seam.
+- `spindle report` is idempotent for a selection or job: an identical retried
+  outcome is recorded once.
+
 - Published JSON Schemas for Spindle's records in `src/spindle/schemas/`
   (selection, brief, outcome, blend, evaluation receipt, judge request and
   response), printed by `spindle schema`. `tests/test_contracts.py` validates

@@ -487,9 +487,10 @@ def report(
         raise HouseError("nothing to report on: no selection found and no skill named")
     selection_key = selection["id"] if selection else selection_id
     job = job or (selection or {}).get("job")
+    events = read_events()
     already = {
         event["ref"]
-        for event in read_events()
+        for event in events
         if event.get("kind") == "loaded"
         and selection_key is not None
         and event.get("selection") == selection_key
@@ -513,5 +514,14 @@ def report(
         event["task_type"] = task_type[:80]
         if task_type_rule:
             event["task_type_rule"] = task_type_rule[:120]
+    # A runtime retrying a report it could not confirm must not count twice.
+    # The retry identity is the selection or job; reports naming neither are
+    # independent verdicts.
+    if (event["selection"] or event["job"]) and any(
+        {k: v for k, v in prior.items() if k not in {"ts", "schema"}}
+        == {k: v for k, v in event.items() if k != "schema"}
+        for prior in events if prior.get("kind") == "outcome"
+    ):
+        return event
     record(event)
     return event
