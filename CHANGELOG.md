@@ -7,6 +7,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
+Upgrading: if you used the built-in hosted judge, install a judge command for
+it (`spindle-judge-<name>` in your house's `bin/` or on `PATH`) and name it with
+`[sourcing] judge`; until then selections are lexical. `spindle find --judge
+none` and the default behave as before for keyless users.
+
 - `spindle house init PATH` on a new or empty path writes a starter house
   (house.toml, RULES.md, an empty kernel, and a catalog with one local example
   skill) and registers it; `--new` starts one in a non-empty directory. Nothing
