@@ -293,15 +293,15 @@ def _select(args):
     task = _task(args)
     phrases: list[str] = []
     note = ""
+    try:
+        house = house_mod.load()
+    except house_mod.HouseError:
+        house = None
     if args.expand == "auto":
-        try:
-            command = house_mod.load().expand_command
-        except house_mod.HouseError:
-            command = None
-        phrases, note = expand_mod.expand(task, command)
+        phrases, note = expand_mod.expand(task, house.expand_command if house else None)
     return sourcing_mod.select(
         index, task, k=args.k, repo=repo, job=args.job, use_judge=args.judge,
-        phrases=phrases, expand_note=note,
+        phrases=phrases, expand_note=note, house_root=house.root if house else None,
     )
 
 
@@ -456,7 +456,11 @@ def _task_arguments(parser) -> None:
                         help="runtime job id to join later reports to "
                              "(default: $SPINDLE_JOB)")
     parser.add_argument("-k", type=int, default=3, help="most skills to select")
-    parser.add_argument("--judge", choices=["auto", "jev", "none"], default="auto")
+    parser.add_argument(
+        "--judge", default="auto", metavar="JUDGE",
+        help="auto (the configured judge; lexical when none), none, somm, or a "
+             "judge command name such as jev (spindle-judge-jev); a comma list "
+             "is a fallback chain")
     parser.add_argument("--expand", choices=["auto", "none"], default="auto",
                         help="rewrite the task into search phrases with the "
                              "house's expander, when it names one")

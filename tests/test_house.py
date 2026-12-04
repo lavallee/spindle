@@ -30,7 +30,8 @@ def estate(tmp_path, monkeypatch):
     monkeypatch.setenv("SPINDLE_HOME", str(tmp_path / "state"))
     for name in ("CLAUDE_SKILLS_DIR", "CLAUDE_MD_PATH", "CODEX_HOME", "HERMES_HOME",
                  "SPINDLE_CODEX_SKILLS_DIR", "SPINDLE_HERMES_SKILLS_DIR",
-                 "TYPESAFE_API_KEY", "SPINDLE_JEV_KEY_FILE", "PI_CODING_AGENT_DIR"):
+                 "PI_CODING_AGENT_DIR", "SPINDLE_JUDGE", "SPINDLE_JUDGE_SOMM_PROVIDER",
+                 "SPINDLE_JUDGE_SOMM_MODEL", "SPINDLE_JUDGE_TIMEOUT_S"):
         monkeypatch.delenv(name, raising=False)
     packages = tmp_path / "depot" / "packages"
     _skill(packages, "planning/skills/orient", "orient", "Frame the problem.")
@@ -340,7 +341,7 @@ def test_lexical_selection_is_a_labelled_shortlist(estate):
     index = catalog.sync(house.load())
     selection = sourcing.select(index, "diagnose a flaky failing test", use_judge="auto")
     assert selection["confidence"] == "lexical" and selection["judge"] == "none"
-    assert "no TypeSafe key" in selection["judge_note"]
+    assert "no judge configured" in selection["judge_note"]
     block = sourcing.prompt_block(selection)
     assert "text match only" in block and "home/bughunt" in block
     assert "Needs its own install" in block
@@ -350,24 +351,24 @@ def test_judge_selects_only_what_it_expects_to_help_and_may_abstain(estate):
     index = catalog.sync(house.load())
     seen = {}
 
-    def provider(body, key):
-        seen.update(body=body, key=key)
-        return {"answers": {
-            name: {"noul": 0.9 if "bughunt" in q["instructions"] else 0.1}
-            for name, q in body["questions"].items()
+    def provider(request):
+        seen.update(request=request)
+        return {"judge": "test", "policy": "p1", "scores": {
+            c["ref"]: 0.9 if "bughunt" in c["question"] else 0.1
+            for c in request["candidates"]
         }}
 
     selection = sourcing.select(index, "diagnose a flaky failing test in the pipeline",
-                                provider=provider, key="k", job="job1")
-    assert seen["key"] == "k" and seen["body"]["model"] == judge.MODEL
+                                provider=provider, job="job1")
+    assert seen["request"]["schema"] == judge.REQUEST_SCHEMA
     assert selection["confidence"] == "judged"
+    assert (selection["judge"], selection["judge_policy"]) == ("test", "p1")
     assert [c["ref"] for c in selection["candidates"] if c["selected"]] == ["home/bughunt"]
     assert sourcing.load_selection(job="job1")["id"] == selection["id"]
 
     nothing = sourcing.select(
         index, "diagnose a flaky failing test",
-        provider=lambda body, key: {"answers": {n: {"noul": 0.2} for n in body["questions"]}},
-        key="k",
+        provider=lambda request: {"scores": {c["id"]: 0.2 for c in request["candidates"]}},
     )
     assert not any(c["selected"] for c in nothing["candidates"])
     assert sourcing.prompt_block(nothing) == ""
@@ -376,20 +377,12 @@ def test_judge_selects_only_what_it_expects_to_help_and_may_abstain(estate):
 def test_judge_failure_falls_back_to_lexical(estate):
     index = catalog.sync(house.load())
 
-    def broken(body, key):
+    def broken(request):
         raise TimeoutError("slow")
 
-    selection = sourcing.select(index, "diagnose a flaky failing test",
-                                provider=broken, key="k")
+    selection = sourcing.select(index, "diagnose a flaky failing test", provider=broken)
     assert selection["confidence"] == "lexical"
-    assert "judge unavailable" in selection["judge_note"]
-
-
-def test_key_file_is_read_without_touching_other_lines(estate, monkeypatch):
-    key_file = estate / "jev.env"
-    key_file.write_text('OTHER=1\nexport TYPESAFE_API_KEY="abc"\n', "utf-8")
-    monkeypatch.setenv("SPINDLE_JEV_KEY_FILE", str(key_file))
-    assert judge.resolve_key() == "abc"
+    assert "unavailable" in selection["judge_note"]
 
 
 def test_use_report_and_usage_close_the_loop(estate, capsys):
@@ -520,14 +513,14 @@ def test_inline_brief_embeds_at_most_two_skills_and_records_only_those(
                "Diagnose a flaky failing test.", "Body of " + name)
     index = catalog.sync(house.load())
     selection = sourcing.select(
-        index, "diagnose a flaky failing test", key="k",
-        provider=lambda body, key: {"answers": {n: {"noul": 0.9} for n in body["questions"]}},
+        index, "diagnose a flaky failing test",
+        provider=lambda request: {"scores": {c["id"]: 0.9 for c in request["candidates"]}},
     )
     assert sum(c["selected"] for c in selection["candidates"]) == 3
 
     lukewarm = sourcing.select(
-        index, "diagnose a flaky failing test", key="k", save=False,
-        provider=lambda body, key: {"answers": {n: {"noul": 0.62} for n in body["questions"]}},
+        index, "diagnose a flaky failing test", save=False,
+        provider=lambda request: {"scores": {c["id"]: 0.62 for c in request["candidates"]}},
     )
     assert any(c["selected"] for c in lukewarm["candidates"])  # fine as a path offer
 

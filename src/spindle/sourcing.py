@@ -7,7 +7,8 @@ The loop a runtime drives, with one command per step:
   report         record how the work turned out and which skills helped
 
 Ranking is lexical recall (BM25 over name, description, and body), adjusted by
-how each skill has fared before, then optionally judged by ``spindle.judge``.
+how each skill has fared before, then optionally judged (see ``spindle.judge``: lexical by default, a
+model through Somm, or any judge command).
 Every step appends to one usage ledger, so a selection, what was actually read,
 and the graded outcome can be joined later by selection id or job id.
 """
@@ -252,13 +253,14 @@ def select(
     phrases: list[str] | None = None,
     expand_note: str = "",
     provider: judge_mod.Provider | None = None,
-    key: str | None = None,
+    house_root: Path | None = None,
     save: bool = True,
 ) -> dict[str, Any]:
     """Rank, optionally judge, and record one selection for a task.
 
-    ``use_judge`` is ``auto`` or ``jev`` (judge when a key is configured) or
-    ``none``. With a judgment, only candidates the judge expects to help are
+    ``use_judge`` is ``auto`` (the configured judge chain, see ``spindle.judge``),
+    ``none``/``lexical``, ``somm``, or a judge command name. With a judgment,
+    only candidates the judge expects to help are
     selected, and an empty selection is a valid answer. Without one the
     selection is a shortlist of the best text matches, marked ``lexical``: text
     match finds the right neighbourhood but cannot tell "relevant" from "shares
@@ -266,17 +268,13 @@ def select(
     """
     candidates = search(index, task, phrases=phrases)
     facts = project_facts(repo)
-    scores: dict[str, float] | None = None
-    judged_by = "none"
-    note = ""
-    if use_judge != "none" and candidates:
-        scores, reason = judge_mod.judge(
-            task, candidates, facts, provider=provider, key=key
-        )
-        if scores is None:
-            note = reason
-        else:
-            judged_by = "jev"
+    verdict = judge_mod.judge(
+        task, candidates, facts, spec=use_judge, house_root=house_root,
+        provider=provider,
+    ) if candidates else judge_mod.Verdict(scores=None)
+    scores = verdict.scores
+    judged_by = verdict.judge if scores is not None else judge_mod.LEXICAL
+    note = verdict.note
     for candidate in candidates:
         if scores is not None:
             candidate["judged"] = round(scores[candidate["ref"]], 4)
@@ -303,11 +301,11 @@ def select(
         "task_excerpt": task[:400],
         "project": facts,
         "judge": judged_by,
-        "judge_policy": judge_mod.JUDGE_POLICY if judged_by == "jev" else None,
+        "judge_policy": verdict.policy if scores is not None else None,
         "judge_note": note,
         "expanded_queries": list(phrases or []),
         "expand_note": expand_note,
-        "confidence": "judged" if judged_by == "jev" else "lexical",
+        "confidence": "judged" if scores is not None else "lexical",
         "house_version": index.get("house_version"),
         "candidates": candidates,
     }

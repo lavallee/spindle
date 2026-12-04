@@ -7,8 +7,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- **Breaking:** the judge is a contract, not a vendor call. Public Spindle no
+  longer calls any hosted judge or reads its key (`TYPESAFE_API_KEY`,
+  `SPINDLE_JEV_KEY_FILE` and `jev_key_file` are gone). The default is lexical;
+  `somm` is a built-in model judge through Somm; any other name runs
+  `spindle-judge-<name>` from the house's `bin/` or `PATH`, speaking
+  `spindle.judge-request/v1` / `spindle.judge-response/v1` on stdin/stdout.
+  Configure with `--judge`, `SPINDLE_JUDGE`, `judge` in `~/.spindle/house.toml`
+  or `[sourcing] judge` in the house; a list is a fallback chain. A selection's
+  `judge` and `judge_policy` name whichever judge answered.
+
 ## [0.5.0] - 2026-12-04
 
+- **Breaking:** archived the work-routing commands (`gate`, `ingest`, `scout`,
+  `fleet`) and the `broker`/`acquisitions` facade; see `docs/archived.md`
+  (restore tag `archive/open-core-stage1`).
 - `spindle house setup` adds Pi (`~/.pi/agent/AGENTS.md`, honoring
   `PI_CODING_AGENT_DIR`) and oh-my-pi (`~/.omp/agent/AGENTS.md`). Both get the
   rules block only, because their skill discovery already reads

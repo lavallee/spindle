@@ -456,7 +456,7 @@ usage prior
 
 Would this skill materially help? At or above 0.6 is selected. None is a fine answer.
 
---judge auto|jev|none
+--judge auto|none|somm|<name>
 
 ##### Receipt
 
@@ -468,7 +468,7 @@ The selection is saved with its candidates, scores, and skill digests.
 
 **task text leaves the machine:** The expander and the judge both see the task. Use `--expand none` and `--judge none` when that is not acceptable.
 
-**The judge** is the Jev decision model: one call, a calibrated probability per candidate. Enable it with `TYPESAFE_API_KEY`, or name a key file with `SPINDLE_JEV_KEY_FILE` or `jev_key_file` in `~/.spindle/house.toml`. It is advisory and fail-soft: a missing key, a timeout, or a malformed answer falls back to the text-match shortlist, marked `lexical`, and says so.
+**The judge** is optional. The default is none: a text-match shortlist marked `lexical`. `somm` asks a model through Somm, local or hosted. Any other name runs a judge command, `spindle-judge-<name>`, that reads a `spindle.judge-request/v1` object and prints a probability per candidate; decision models plug in this way. Set it with `[sourcing] judge` in `house.toml`, `judge` in `~/.spindle/house.toml`, `SPINDLE_JUDGE`, or `--judge`; a list is a fallback chain. It is advisory and fail-soft: a missing command, a timeout, or a malformed answer falls back to the next judge and then to the shortlist, and says so.
 
 **why a judge:** Text match finds the neighbourhood. It cannot tell a skill that would help from one that only shares vocabulary with the task.
 
@@ -1144,8 +1144,8 @@ $ spindle house init ~/.local/share/spindle/house/house
 $ spindle house setup --dry-run
 $ spindle house setup
 $ spindle catalog sync
-# optional: a judge for find and brief
-$ echo 'jev_key_file = "/path/to/typesafe.env"' >> ~/.spindle/house.toml
+# optional: a model judge for find and brief, through Somm
+$ echo 'judge = "somm"' >> ~/.spindle/house.toml
 ```
 
 Run `spindle house update` from a daily timer to pull merged house changes, reinstall rules and kernel, and rebuild the index. Start a new harness session after setup so it loads the rules. See the house for what each step writes.

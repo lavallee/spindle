@@ -21,8 +21,8 @@ For the whole documentation in one file, read [bundle.md](bundle.md).
   and `exclude` globs. `spindle catalog sync` indexes them without executing
   anything; `spindle catalog update <slug>` shows what a newer commit changes.
 - `spindle find "<task>"` ranks catalog skills (full-text search, optional search
-  expander, usage prior) and, with a judge (Jev, via `TYPESAFE_API_KEY`), selects
-  those likely to materially help. `spindle use <source>/<name>` prints the
+  expander, usage prior) and, with a judge (`somm`, or any `spindle-judge-<name>`
+  command; none by default), selects those likely to materially help. `spindle use <source>/<name>` prints the
   SKILL.md path. `spindle report --outcome accepted|rejected --helped <ref>`
   records the result; `spindle usage` shows the record.
 - Job runtimes call `spindle brief --json` before dispatch (`prompt_block`,
