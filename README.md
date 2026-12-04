@@ -33,7 +33,7 @@ is recorded against the skill, so the next choice is better informed.
 ## Install
 
 ```bash
-uv tool install "git+https://github.com/lavallee/spindle@v0.4.2"
+uv tool install "git+https://github.com/lavallee/spindle@v0.5.0"
 ```
 
 Python 3.11 or newer. The same Spindle is also a harness plugin, from the
@@ -68,14 +68,16 @@ house/
 ```bash
 spindle house init ~/src/my-skills/house
 spindle house setup --dry-run
-spindle house setup            # Claude Code, Codex, and Hermes, as found
+spindle house setup            # Claude Code, Codex, Hermes, Pi and omp, as found
 spindle house status
 spindle house update           # pull, reinstall, rebuild the catalog (for a timer)
 ```
 
 `setup` writes `RULES.md` into a managed block of each harness's always-loaded
 instruction file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
-`~/.hermes/SOUL.md`) and links each kernel skill into its skill directory. Text
+`~/.hermes/SOUL.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`) and
+links each kernel skill into its skill directory (Pi and omp get rules only:
+they already read `~/.agents/skills` or `~/.claude/skills`). Text
 outside the block is never touched, and links it did not create are reported,
 not replaced.
 
@@ -168,7 +170,8 @@ whether a skill improves held-out work before it is promoted.
 | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/`; `<repo>/.claude/skills/` |
 | Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/`; `<repo>/.agents/skills/` |
 | Hermes | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` |
-| pi | | `<repo>/.pi/skills/` |
+| pi | `~/.pi/agent/AGENTS.md` | `<repo>/.pi/skills/` (house kernel: none, reads `~/.agents/skills/`) |
+| omp | `~/.omp/agent/AGENTS.md` | house kernel: none, reads the Claude and Codex roots |
 
 Hermes discovers skills only under its global `~/.hermes/skills/` tree, so
 Spindle writes to its own `spindle/` category there (override with

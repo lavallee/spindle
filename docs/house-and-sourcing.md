@@ -53,6 +53,14 @@ instruction file and links each kernel skill into its skill directory:
 | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
 | Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
 | Hermes | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` |
+| Pi | `~/.pi/agent/AGENTS.md` (`PI_CODING_AGENT_DIR`) | none; Pi reads `~/.agents/skills/` |
+| oh-my-pi (`omp`) | `~/.omp/agent/AGENTS.md` | none; omp reads the Claude and Codex roots |
+
+Pi and omp get the rules block only, because their skill discovery already
+reads a root that the Codex or Claude setup fills. `spindle house status --json`
+reports each block's installed digest and the hand-written text around it:
+its size, its digest, and whether it changed since the last `setup`. Text
+outside the block is reported, never edited.
 
 Text outside the managed block is never touched. A link is created or retargeted
 only when it is missing, dead, recorded as installed by an earlier `setup`, or an

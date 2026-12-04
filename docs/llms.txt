@@ -34,7 +34,7 @@ For the whole documentation in one file, read [bundle.md](bundle.md).
   disposable session, `borrow` an expiring lease, and only `adopt` creates
   custody. `spindle harness setup --harness <codex|claude> --here` projects a
   small operator; it reads live state from `spindle harness context`.
-- Install: `uv tool install "git+https://github.com/lavallee/spindle@v0.4.2"`, or
+- Install: `uv tool install "git+https://github.com/lavallee/spindle@v0.5.0"`, or
   the plugin from `lyra-forge/marketplace` (`claude plugin install
   spindle@lyra-forge`, `codex plugin add spindle@lyra-forge`).
 

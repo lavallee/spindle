@@ -30,7 +30,7 @@ def estate(tmp_path, monkeypatch):
     monkeypatch.setenv("SPINDLE_HOME", str(tmp_path / "state"))
     for name in ("CLAUDE_SKILLS_DIR", "CLAUDE_MD_PATH", "CODEX_HOME", "HERMES_HOME",
                  "SPINDLE_CODEX_SKILLS_DIR", "SPINDLE_HERMES_SKILLS_DIR",
-                 "TYPESAFE_API_KEY", "SPINDLE_JEV_KEY_FILE"):
+                 "TYPESAFE_API_KEY", "SPINDLE_JEV_KEY_FILE", "PI_CODING_AGENT_DIR"):
         monkeypatch.delenv(name, raising=False)
     packages = tmp_path / "depot" / "packages"
     _skill(packages, "planning/skills/orient", "orient", "Frame the problem.")
@@ -159,6 +159,64 @@ def test_status_reports_a_hand_edited_block(estate):
     target.write_text(target.read_text("utf-8").replace("Keep moving", "Stop"), "utf-8")
     report = house.machine_status(built, ("claude",))
     assert report["harnesses"]["claude"]["rules"]["state"] == "edited"
+
+
+def test_pi_and_omp_get_the_rules_block_only(estate, capsys):
+    home = estate / "home"
+    for agent_dir in (".pi/agent", ".omp/agent"):
+        (home / agent_dir).mkdir(parents=True)
+    assert house.detect_harnesses() == ("claude", "codex", "hermes", "pi", "omp")
+    assert main(["house", "setup"]) == 0
+    capsys.readouterr()
+    for agent_dir in (".pi/agent", ".omp/agent"):
+        text = (home / agent_dir / "AGENTS.md").read_text("utf-8")
+        assert "spindle:house:begin version=1.2.0" in text and "Keep moving." in text
+        assert not (home / agent_dir / "skills").exists()
+    assert main(["house", "status", "--json"]) == 0
+    status = json.loads(capsys.readouterr().out)
+    for harness in ("pi", "omp"):
+        assert status["harnesses"][harness]["rules"]["state"] == "current"
+        assert status["harnesses"][harness]["skills_dir"] is None
+        assert status["harnesses"][harness]["kernel"] == {}
+    assert main(["house", "status"]) == 0
+    assert "rules only" in capsys.readouterr().out
+
+
+def test_pi_agent_dir_follows_its_environment_variable(estate, monkeypatch):
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(estate / "elsewhere"))
+    assert house.rules_target("pi") == estate / "elsewhere" / "AGENTS.md"
+
+
+def test_status_reports_digests_and_hand_edits_outside_the_block(estate):
+    built = house.load()
+    target = estate / "home/.codex/AGENTS.md"
+    target.write_text("# Mine\n\nKeep this.\n", "utf-8")
+    house.setup_machine(built, ("codex",))
+    rules = house.machine_status(built, ("codex",))["harnesses"]["codex"]["rules"]
+    report = house.machine_status(built, ("codex",))
+    assert rules["installed_digest"] == report["house"]["digest"]
+    assert rules["outside"]["bytes"] == len("# Mine\n\nKeep this.")
+    assert rules["outside"]["changed_since_setup"] is False
+
+    target.write_text("# Mine\n\nKeep this. And this.\n" + target.read_text(
+        "utf-8").split("\n", 3)[3], "utf-8")
+    rules = house.machine_status(built, ("codex",))["harnesses"]["codex"]["rules"]
+    assert rules["state"] == "current"
+    assert rules["outside"]["changed_since_setup"] is True
+
+    house.setup_machine(built, ("codex",))  # setup takes the new text as seen
+    rules = house.machine_status(built, ("codex",))["harnesses"]["codex"]["rules"]
+    assert rules["outside"]["changed_since_setup"] is False
+
+
+def test_status_says_unknown_for_an_install_that_predates_outside_digests(estate):
+    built = house.load()
+    house.setup_machine(built, ("claude",))
+    record = json.loads(house.install_record_file().read_text("utf-8"))
+    del record["harnesses"]["claude"]["rules"]["outside_digest"]
+    house.install_record_file().write_text(json.dumps(record), "utf-8")
+    rules = house.machine_status(built, ("claude",))["harnesses"]["claude"]["rules"]
+    assert rules["outside"] == {"bytes": 0, "digest": None, "changed_since_setup": None}
 
 
 def test_repo_setup_vendors_pattern_and_protects_local_edits(estate):

@@ -39,7 +39,12 @@ HOUSE_SCHEMA = "spindle.house/v1"
 INSTALL_SCHEMA = "spindle.house-install/v1"
 REPO_LOCK_SCHEMA = "spindle.house-lock/v1"
 REPO_LOCK = Path(".spindle") / "house.json"
-HARNESSES = ("claude", "codex", "hermes")
+HARNESSES = ("claude", "codex", "hermes", "pi", "omp")
+# Harnesses that get the rules block only. Their skill discovery already reads a
+# root another harness's setup fills (Pi reads ~/.agents/skills; omp discovers
+# ~/.claude/skills and ~/.agents/skills), so linking the kernel again would list
+# every kernel skill twice.
+RULES_ONLY = frozenset({"pi", "omp"})
 
 _BEGIN = re.compile(
     r"<!-- spindle:house:begin version=(?P<version>\S+) digest=(?P<digest>\S+) -->"
@@ -277,6 +282,17 @@ def read_block(text: str) -> dict[str, Any] | None:
     }
 
 
+def outside_block(text: str) -> str:
+    """The hand-written text around the managed block, normalized for digests."""
+    return _BLOCK.sub("", text, count=1).strip()
+
+
+def outside_digest(text: str) -> str | None:
+    """Digest of the text outside the block, or ``None`` when there is none."""
+    outside = outside_block(text)
+    return _digest(outside + "\n") if outside else None
+
+
 def write_block(path: Path, block: str, *, dry_run: bool = False) -> str:
     """Insert or replace the managed block; text outside it is preserved."""
     existing = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -319,10 +335,18 @@ def rules_target(harness: str) -> Path:
         return Path(os.environ.get("CODEX_HOME", str(home / ".codex"))) / "AGENTS.md"
     if harness == "hermes":
         return Path(os.environ.get("HERMES_HOME", str(home / ".hermes"))) / "SOUL.md"
+    if harness == "pi":
+        agent_dir = os.environ.get("PI_CODING_AGENT_DIR", str(home / ".pi" / "agent"))
+        return Path(agent_dir) / "AGENTS.md"
+    if harness == "omp":
+        return home / ".omp" / "agent" / "AGENTS.md"
     raise HouseError(f"unknown harness {harness!r}")
 
 
-def skills_target(harness: str) -> Path:
+def skills_target(harness: str) -> Path | None:
+    """Where kernel links go, or ``None`` for a rules-only harness."""
+    if harness in RULES_ONLY:
+        return None
     if harness == "claude":
         return paths.claude_skills_dir()
     if harness == "codex":
@@ -411,9 +435,16 @@ def setup_machine(
         owned: dict[str, str] = state.setdefault("links", {})
         target = rules_target(harness)
         row(harness, "rules", str(target), write_block(target, block, dry_run=dry_run))
-        state["rules"] = {"path": str(target), "version": house.version}
+        if not dry_run:
+            # Remember the hand-written text as setup saw it, so status can say
+            # whether someone edited it since.
+            written = target.read_text(encoding="utf-8")
+            state["rules"] = {"path": str(target), "version": house.version,
+                              "outside_digest": outside_digest(written)}
 
         skill_dir = skills_target(harness)
+        if skill_dir is None:
+            continue
         if not dry_run:
             skill_dir.mkdir(parents=True, exist_ok=True)
         wanted = {str(skill_dir / name): source for name, source in sources.items()}
@@ -526,11 +557,13 @@ def machine_status(house: House, harnesses: tuple[str, ...]) -> dict[str, Any]:
     record = _load_record()
     current = render_block(house.version, house.rules_text())
     report: dict[str, Any] = {
-        "house": {"dir": str(house.root), "version": house.version},
+        "house": {"dir": str(house.root), "version": house.version,
+                  "digest": _digest(house.rules_text().strip() + "\n")},
         "harnesses": {},
     }
     for harness in harnesses:
-        owned = record["harnesses"].get(harness, {}).get("links", {})
+        recorded = record["harnesses"].get(harness, {})
+        owned = recorded.get("links", {})
         target = rules_target(harness)
         text = target.read_text(encoding="utf-8") if target.is_file() else ""
         block = read_block(text)
@@ -542,20 +575,38 @@ def machine_status(house: House, harnesses: tuple[str, ...]) -> dict[str, Any]:
             rules = "current"
         else:
             rules = "stale"
-        skill_dir = skills_target(harness)
-        kernel = {
-            name: _plan_link(skill_dir / name, source, owned)
-            for name, source in sources.items()
+        # Hand-written text around the block: report it, never judge it. It is
+        # "changed" when it differs from what the last setup saw.
+        seen = outside_digest(text) if text else None
+        recorded_rules = recorded.get("rules") or {}
+        baseline = recorded_rules.get("outside_digest", "unrecorded")
+        outside = {
+            "bytes": len(outside_block(text).encode("utf-8")),
+            "digest": seen,
+            "changed_since_setup": (
+                None if baseline == "unrecorded" else baseline != seen
+            ),
         }
-        entries = sorted(skill_dir.iterdir()) if skill_dir.is_dir() else []
+        skill_dir = skills_target(harness)
+        if skill_dir is None:
+            kernel: dict[str, str] = {}
+            entries: list[Path] = []
+        else:
+            kernel = {
+                name: _plan_link(skill_dir / name, source, owned)
+                for name, source in sources.items()
+            }
+            entries = sorted(skill_dir.iterdir()) if skill_dir.is_dir() else []
         dangling = [e.name for e in entries if e.is_symlink() and not e.exists()]
         report["harnesses"][harness] = {
             "rules": {
                 "path": str(target),
                 "state": rules,
                 "installed_version": block["version"] if block else None,
+                "installed_digest": block["digest"] if block else None,
+                "outside": outside,
             },
-            "skills_dir": str(skill_dir),
+            "skills_dir": str(skill_dir) if skill_dir is not None else None,
             "kernel": kernel,
             "always_on": len([e for e in entries if e.exists()]),
             "dangling": dangling,

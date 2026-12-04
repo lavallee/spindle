@@ -143,15 +143,25 @@ def cmd_house_status(args) -> int:
             for name, state in sorted(report["skills"].items()):
                 print(f"  {state:<12} {name}")
         return 0
-    print(f"house v{report['house']['version']} at {report['house']['dir']}")
+    print(f"house v{report['house']['version']} {report['house']['digest']} "
+          f"at {report['house']['dir']}")
     for harness, state in report["harnesses"].items():
         kernel = state["kernel"]
         good = sum(1 for value in kernel.values() if value == "current")
         rules = state["rules"]
         version = f" v{rules['installed_version']}" if rules["installed_version"] else ""
-        print(f"  {harness:<7} rules {rules['state']}{version}; kernel {good}/"
-              f"{len(kernel)} linked; {state['always_on']} skills always on; "
-              f"{len(state['dangling'])} dead links")
+        if state["skills_dir"] is None:
+            skills = "rules only (skills come from a shared root)"
+        else:
+            skills = (f"kernel {good}/{len(kernel)} linked; {state['always_on']} "
+                      f"skills always on; {len(state['dangling'])} dead links")
+        outside = rules["outside"]
+        hand = ""
+        if outside["bytes"]:
+            hand = f"; {outside['bytes']} B hand-written outside the block"
+            if outside["changed_since_setup"]:
+                hand += " (changed since setup)"
+        print(f"  {harness:<7} rules {rules['state']}{version}; {skills}{hand}")
         for name, value in sorted(kernel.items()):
             if value != "current":
                 print(f"          {value:<9} {name}")
