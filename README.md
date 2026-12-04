@@ -199,11 +199,10 @@ bound for Hermes from different repositories share that namespace.
 ## Pluggable sinks
 
 The open base ships local reference implementations; private infrastructure
-lives in separate adapter packages that depend on Spindle. `spindle ingest`
-writes a dependency-ordered task queue to `SPINDLE_TASK_QUEUE` or
-`$SPINDLE_HOME/tasks.jsonl` unless `SPINDLE_TASK_URL` is set. `spindle gate file`
-writes decision gates to `SPINDLE_GATE_QUEUE` or `$SPINDLE_HOME/gates.jsonl`.
-`spindle scout` materializes per-peer prompts and runs `SPINDLE_SCOUT_COMMAND`.
+lives in separate adapter packages that depend on Spindle. The work-routing
+commands (`scout`, `gate`, `ingest`, `fleet`) and the `broker` facade were
+archived out of the open core; [docs/archived.md](docs/archived.md) lists them
+and the commit to restore them from.
 
 ## Development
 

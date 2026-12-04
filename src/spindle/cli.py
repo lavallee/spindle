@@ -16,7 +16,6 @@ from . import adapters as adapters_mod
 from . import advance as advance_mod
 from . import appclass as appclass_mod
 from . import binder as binder_mod
-from . import broker as broker_mod
 from . import capabilities as capabilities_mod
 from . import channels as channels_mod
 from . import chippability as chippability_mod
@@ -25,11 +24,8 @@ from . import custody as custody_mod
 from . import distributions as distributions_mod
 from . import doctrine as doctrine_mod
 from . import evaluation as evaluation_mod
-from . import fleet as fleet_mod
-from . import gates as gates_mod
 from . import hooks as hooks_mod
 from . import house_cli
-from . import ingest as ingest_mod
 from . import inventory as inventory_mod
 from . import intent as intent_mod
 from . import ledger as ledger_mod
@@ -54,8 +50,6 @@ from . import render as render_mod
 from . import resolver as resolver_mod
 from . import roster as roster_mod
 from . import scaffold as scaffold_mod
-from . import scout as scout_mod
-from . import scout_results as scout_results_mod
 from . import skills as skills_mod
 from . import startup as startup_mod
 from . import sources as sources_mod
@@ -224,145 +218,6 @@ def cmd_verdict_add(args) -> int:
     return 0
 
 
-# ---- ingest -------------------------------------------------------------
-
-
-def _derive_project(
-    row: ingest_mod.IngestRow, explicit_project: str | None
-) -> str | None:
-    """Derive the project name for a single ingest row.
-
-    Priority:
-      1. --project flag (caller-supplied explicit_project)
-      2. context.cwd basename from the task itself (authoritative per-task source)
-      3. First segment of task_id (e.g. "magpie-ajs-0.1" → "magpie"; last resort)
-
-    Never uses the spindle tool's own cwd or the plan slug from the JSONL project field.
-    """
-    if explicit_project:
-        return explicit_project
-    ctx = row.payload.get("context") or {}
-    cwd = ctx.get("cwd")
-    if cwd:
-        name = Path(cwd).name
-        if name:
-            return name
-    # Last resort: task_id prefix only if it looks like a project slug
-    tid = row.task_id
-    if not tid.startswith("_anon_"):
-        first = tid.split("-")[0]
-        if first:
-            return first
-    return None
-
-
-def cmd_ingest(args) -> int:
-    path = Path(args.path)
-    if not path.exists():
-        print(f"no such file: {path}", file=sys.stderr)
-        return 1
-    try:
-        rows = ingest_mod.parse_jsonl(path)
-    except ValueError as e:
-        print(f"parse error: {e}", file=sys.stderr)
-        return 2
-
-    if not rows:
-        print("nothing to ingest (file empty)")
-        return 0
-    print(f"parsed {len(rows)} entries from {path}")
-
-    # Idempotency: skip entries whose task_ids were successfully ingested before.
-    # A sidecar file next to the JSONL tracks task_id → sink entry_id mappings.
-    sidecar_path = path.with_name(path.stem + ".ingested.json")
-    ingested: dict[str, str] = {}
-    reimport = getattr(args, "reimport", False)
-    if sidecar_path.exists() and not reimport:
-        try:
-            ingested = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError) as e:
-            print(f"[spindle ingest] warn: could not read sidecar {sidecar_path}: {e}")
-    if ingested:
-        orig_count = len(rows)
-        rows = [
-            r
-            for r in rows
-            if r.task_id not in ingested or r.task_id.startswith("_anon_")
-        ]
-        n_skipped = orig_count - len(rows)
-        if n_skipped:
-            print(
-                f"skipped {n_skipped} already-ingested entries (use --reimport to force)"
-            )
-        if not rows:
-            print("nothing new to ingest")
-            return 0
-
-    # Resolve project per entry. spindle-itemize has historically written the
-    # plan slug (e.g. "ai-journalism-scouting") into the project field, which
-    # fragments downstream task views. Each task already carries the correct repo
-    # in context.cwd — use that basename instead. See _derive_project for the full
-    # priority order. Never use the spindle tool's own cwd.
-    if not args.keep_project:
-        rewritten = 0
-        skipped_concept = 0
-        for r in rows:
-            if r.payload.get("concept"):
-                skipped_concept += 1
-                continue
-            existing = r.payload.get("project")
-            target_project = _derive_project(r, args.project)
-            if target_project and existing != target_project:
-                ctx = r.payload.setdefault("context", {})
-                if existing and "plan_slug" not in ctx:
-                    ctx["plan_slug"] = existing
-                r.payload["project"] = target_project
-                rewritten += 1
-        if rewritten:
-            print(
-                f"rewrote project on {rewritten} entries "
-                f"(original plan slug stashed in context.plan_slug)"
-            )
-        if skipped_concept:
-            print(f"skipped {skipped_concept} concept entries (no project field)")
-
-    try:
-        result = ingest_mod.ingest(
-            rows,
-            task_url=args.task_url,
-            dry_run=args.dry_run,
-            strict=args.strict,
-        )
-    except RuntimeError as e:
-        print(f"strict-mode abort: {e}", file=sys.stderr)
-        return 3
-    except ValueError as e:
-        print(f"ingest error: {e}", file=sys.stderr)
-        return 2
-
-    summary = f"posted={result.posted} skipped={result.skipped} failed={result.failed}"
-    print(summary)
-    if result.errors:
-        print("errors:")
-        for line_no, msg in result.errors:
-            print(f"  line {line_no}: {msg}")
-
-    # Persist successful task_ids so a re-run without --reimport is a no-op.
-    if not args.dry_run and result.posted > 0:
-        new_ids = {
-            tid: eid
-            for tid, eid in result.id_map.items()
-            if not tid.startswith("_anon_")
-        }
-        ingested.update(new_ids)
-        try:
-            sidecar_path.write_text(json.dumps(ingested, indent=2), encoding="utf-8")
-        except OSError as e:
-            print(f"[spindle ingest] warn: could not write sidecar {sidecar_path}: {e}")
-
-    return 0 if result.failed == 0 else 4
-
-
 # ---- doctrine -----------------------------------------------------------
 
 
@@ -428,49 +283,6 @@ def cmd_appclass(args) -> int:
     return 0
 
 
-# ---- gate ---------------------------------------------------------------
-
-
-def cmd_gate_file(args) -> int:
-    """File a spindle:doctrine gate into the configured decision queue."""
-    result = gates_mod.file_gate(
-        crux=args.crux,
-        proposed_diff=args.diff or "",
-        pilot=args.pilot or "",
-        source=args.source or "",
-        dry_run=args.dry_run,
-    )
-    if "dry_run" in result:
-        import json as _json
-
-        print("[dry-run] would write doctrine gate:")
-        print(_json.dumps(result["dry_run"], indent=2))
-        return 0
-    entry_id = result.get("id", "?")
-    print(f"filed doctrine gate → {entry_id} ({result.get('path', 'configured sink')})")
-    return 0
-
-
-def cmd_gate_from_result(args) -> int:
-    """Parse an adjudicate-pass result file and file the doctrine gate it contains."""
-    result_file = Path(args.result)
-    if not result_file.exists():
-        print(f"no such file: {result_file}", file=sys.stderr)
-        return 1
-    result = gates_mod.file_from_result(result_file, dry_run=args.dry_run)
-    if "error" in result:
-        print(result["error"], file=sys.stderr)
-        return 1
-    if "dry_run" in result:
-        import json as _json
-
-        print("[dry-run] would write doctrine gate:")
-        print(_json.dumps(result["dry_run"], indent=2))
-        return 0
-    print(
-        f"filed doctrine gate → {result.get('id', '?')} ({result.get('path', 'configured sink')})"
-    )
-    return 0
 
 
 def cmd_unbind(args) -> int:
@@ -3370,7 +3182,7 @@ def cmd_liaison_log(args) -> int:
     return 0
 
 
-# ---- roster + broker (the marketplace facade) ---------------------------
+# ---- roster (upstream skill sources) ---------------------------------
 
 
 def cmd_roster_list(args) -> int:
@@ -3383,77 +3195,6 @@ def cmd_roster_list(args) -> int:
         flag = "on " if s.get("enabled") else "off"
         print(
             f"  [{flag}] {s.get('slug', ''):<14} {s.get('kind', ''):<12} {s.get('notes', '')}"
-        )
-    return 0
-
-
-def cmd_broker(args) -> int:
-    """Broker a what-request against external skill rosters: search → rank → propose.
-
-    Proposes only (P7/P8 — never auto-installs). Offline by default: live providers
-    shell out to the source tools, so a source must be enabled AND its tool present
-    to return anything. ``--acquire N`` brings proposal N in (transpose stub +
-    records the outcome to the acquisitions ledger).
-    """
-    if args.agent:
-        req = liaison_mod.gather_agent_request(
-            args.agent,
-            args.intent,
-            harness=args.harness,
-            autonomy_mode=args.autonomy,
-            desired_outcomes=args.outcome or [],
-        )
-    else:
-        repo = Path(args.repo or ".").resolve()
-        req = liaison_mod.gather_request(
-            repo,
-            args.intent,
-            harness=args.harness,
-            autonomy_mode=args.autonomy,
-            desired_outcomes=args.outcome or [],
-            registry_kind=args.kind,
-        )
-    providers = roster_mod.live_providers()
-    proposals = broker_mod.broker(
-        req, providers=providers, limit=args.limit, min_fit=args.min_fit
-    )
-    print(f"what-request {req.surface!r}: {req.intent!r}")
-    if not proposals:
-        print(
-            "  (no external candidates — enable a roster source and install its tool, "
-            "or widen the query)"
-        )
-        return 0
-    for i, a in enumerate(proposals):
-        print(
-            f"  [{i}] fit={a.fit:<6} {a.candidate.source}:{a.candidate.id}  "
-            f"{a.candidate.title}"
-        )
-    if args.acquire is not None:
-        if not (0 <= args.acquire < len(proposals)):
-            print(f"no proposal [{args.acquire}]", file=sys.stderr)
-            return 1
-        acq = broker_mod.acquire(proposals[args.acquire])
-        print(
-            f"acquired {acq.candidate.source}:{acq.candidate.id} "
-            f"(transposed={acq.provenance.get('transposed')}) — recorded to ledger"
-        )
-    return 0
-
-
-def cmd_acquisitions(args) -> int:
-    """Show the acquisitions ledger — what external skills were brokered, and outcomes."""
-    recs = broker_mod.read_acquisitions()
-    if not recs:
-        print("(no acquisitions recorded)")
-        return 0
-    for r in recs:
-        c = r.get("candidate", {})
-        worked = r.get("worked")
-        mark = "" if worked is None else (" ✓" if worked else " ✗")
-        print(
-            f"  {r.get('ts', '')}  {r.get('status', ''):<9} "
-            f"{c.get('source', '')}:{c.get('id', '')}  fit={r.get('fit')}{mark}"
         )
     return 0
 
@@ -3525,114 +3266,6 @@ def cmd_optimize(args) -> int:
         print(
             "no edit cleared the gate — the skill is unchanged (a real, honest result)."
         )
-    return 0
-
-
-# ---- scout --------------------------------------------------------------
-
-
-def cmd_scout(args) -> int:
-    """Emit runner commands for a scout pass, or apply a pass result.
-
-    Default mode prints one command per peer using the configured scout command
-    template.
-
-    --write-candidates: same as default but the --notify callback is wired
-    to `spindle scout --apply-results` so a runner can write candidate verdicts
-    automatically into the local candidates queue.
-
-    --apply-results FILE: parse a runner result JSON/markdown and write any
-    candidate verdict blocks it contains into the candidates queue.
-    """
-    # ---- apply-results mode ----
-    if args.apply_results:
-        result_file = Path(args.apply_results)
-        if not result_file.exists():
-            print(f"no such file: {result_file}", file=sys.stderr)
-            return 1
-        written = scout_results_mod.apply_results(result_file)
-        if written:
-            for p in written:
-                print(f"wrote candidate: {p}")
-        else:
-            print("no candidate verdicts found in result")
-        # Close the loop: advance last_seen for the peer this pass covered, so the
-        # next pass diffs from when we actually looked. The scout job names its
-        # result file <peer-slug>.json (see spindle.scout.emit_scout_jobs). Best-effort:
-        # writing candidates is the real job, so a peers-file/active-dist hiccup
-        # here must not fail the command.
-        # Runner result files can be generically named; when available, the peer
-        # travels in payload tags. Fall back to the filename for hand-run applies.
-        slug = result_file.stem
-        try:
-            _payload = json.loads(result_file.read_text())
-            slug = (_payload.get("tags") or {}).get("peer") or slug
-        except Exception:
-            pass
-        try:
-            if peers_mod.touch(slug):
-                print(f"advanced last_seen for peer {slug!r}")
-        except Exception as exc:  # noqa: BLE001 — last_seen bump is non-critical
-            print(f"(could not advance last_seen for {slug!r}: {exc})", file=sys.stderr)
-        return 0
-
-    # ---- emit runner commands ----
-    try:
-        commands = scout_mod.emit_scout_jobs(
-            slug=args.slug or None,
-            write_candidates=args.write_candidates,
-        )
-    except FileNotFoundError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-    except ValueError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-    for cmd in commands:
-        print(cmd)
-    return 0
-
-
-# ---- fleet --------------------------------------------------------------
-
-
-def cmd_fleet_status(_args) -> int:
-    machines = fleet_mod.fleet_status()
-    if not machines:
-        print("(no fleet events yet — run `spindle fleet sync` first)")
-        return 0
-    this = fleet_mod.machine_id()
-    width = max(len(m.machine) for m in machines)
-    for m in machines:
-        marker = " *" if m.machine == this else "  "
-        dists = (
-            ", ".join(f"{n}@{v}" for n, v in sorted(m.distributions.items()))
-            or "(none)"
-        )
-        last = m.last_event_ts or "—"
-        print(
-            f"{marker} {m.machine:<{width}}  events={m.event_count:<4}  last={last}  dists=[{dists}]"
-        )
-    return 0
-
-
-def cmd_fleet_sync(args) -> int:
-    try:
-        result = fleet_mod.fleet_sync(remote=args.remote, push=not args.no_push)
-    except fleet_mod.GitError as e:
-        print(f"git error: {e}", file=sys.stderr)
-        return 1
-    print(f"repo:      {result.repo}")
-    print(f"machine:   {result.machine}")
-    print(f"committed: {result.committed}")
-    print(f"remote:    {result.remote or '(none)'}")
-    if result.remote:
-        print(f"pulled:    {result.pulled}")
-        print(f"pushed:    {result.pushed}")
-    if result.detail:
-        print("detail:")
-        for line in result.detail.splitlines():
-            print(f"  {line}")
     return 0
 
 
@@ -5319,40 +4952,6 @@ def main(argv=None) -> int:
     rl.set_defaults(func=cmd_roster_list)
 
     sp = sub.add_parser(
-        "broker",
-        help="broker a what-request against external rosters (search → rank → propose)",
-    )
-    sp.add_argument("intent", help="the ask, in your words")
-    sp.add_argument("--repo", help="repo path for app-class self-knowledge (default .)")
-    sp.add_argument(
-        "--agent", help="agent id — articulate the request for an agent, not a repo"
-    )
-    sp.add_argument("--harness", default="claude")
-    sp.add_argument(
-        "--autonomy",
-        default="self_evolving",
-        choices=["deterministic", "self_evolving"],
-    )
-    sp.add_argument("--kind", help="project registry kind, if known")
-    sp.add_argument("--outcome", action="append", help="a desired outcome (repeatable)")
-    sp.add_argument("--limit", type=int, default=3, help="max proposals (default 3)")
-    sp.add_argument(
-        "--min-fit", type=float, default=0.0, help="drop proposals below this fit"
-    )
-    sp.add_argument(
-        "--acquire",
-        type=int,
-        metavar="N",
-        help="acquire proposal N (transpose stub + record outcome)",
-    )
-    sp.set_defaults(func=cmd_broker)
-
-    sp = sub.add_parser(
-        "acquisitions", help="show the acquisitions ledger (what was brokered)"
-    )
-    sp.set_defaults(func=cmd_acquisitions)
-
-    sp = sub.add_parser(
         "optimize",
         help="validation-gated skill optimization (SkillOpt): accept edits only if a held-out score improves",
     )
@@ -5377,107 +4976,6 @@ def main(argv=None) -> int:
         "--dry-run", action="store_true", help="run the loop, write nothing"
     )
     sp.set_defaults(func=cmd_optimize)
-
-    sp = sub.add_parser("gate", help="file doctrine gates into the decision queue")
-    gts = sp.add_subparsers(dest="gate_cmd", required=True)
-    gf = gts.add_parser("file", help="file an spindle:doctrine gate")
-    gf.add_argument(
-        "--crux", required=True, help="the decision in one or two sentences"
-    )
-    gf.add_argument("--diff", help="proposed doctrine diff (this-over-that)")
-    gf.add_argument("--pilot", help="experiment that would settle it, or 'values call'")
-    gf.add_argument("--source", help="peer slug the challenge came from")
-    gf.add_argument(
-        "--dry-run", action="store_true", help="print the body, don't write"
-    )
-    gf.set_defaults(func=cmd_gate_file)
-    gfr = gts.add_parser(
-        "from-result", help="file a gate from an adjudicate-pass result file"
-    )
-    gfr.add_argument("result", help="path to the adjudicate-pass result (JSON or md)")
-    gfr.add_argument("--dry-run", action="store_true")
-    gfr.set_defaults(func=cmd_gate_from_result)
-
-    sp = sub.add_parser(
-        "scout",
-        help="emit runner commands for a scout pass, or apply a pass result",
-    )
-    sp.add_argument("--slug", help="restrict to one peer (default: all)")
-    sp.add_argument(
-        "--write-candidates",
-        action="store_true",
-        help="wire notify callback to write verdicts into the local candidates queue",
-    )
-    sp.add_argument(
-        "--apply-results",
-        metavar="FILE",
-        help="parse a runner result file and write candidate verdicts into _candidates/",
-    )
-    sp.set_defaults(func=cmd_scout)
-
-    sp = sub.add_parser(
-        "ingest",
-        help="ingest an itemized-plan.todos.jsonl into a task sink (topo-ordered)",
-    )
-    sp.add_argument("path", help="path to the JSONL sidecar")
-    sp.add_argument(
-        "--task-url",
-        default=ingest_mod.DEFAULT_TASK_URL,
-        help="optional task service URL (env: SPINDLE_TASK_URL); "
-        "default writes to the local JSONL task queue",
-    )
-    sp.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="parse and topo-sort but don't write to the task sink",
-    )
-    sp.add_argument(
-        "--strict",
-        action="store_true",
-        help="abort on the first sink failure (default: continue + report)",
-    )
-    sp.add_argument(
-        "--project",
-        help="project name to register all entries under (overrides context.cwd and task_id inference). "
-        "Original plan slug is stashed in context.plan_slug for traceability.",
-    )
-    sp.add_argument(
-        "--keep-project",
-        action="store_true",
-        help="don't rewrite the project field — register entries with whatever "
-        "the JSONL already has (typically the plan slug). Use this if your "
-        "plan deliberately spans multiple projects.",
-    )
-    sp.add_argument(
-        "--reimport",
-        action="store_true",
-        help="re-ingest entries even if already tracked in the .ingested.json sidecar "
-        "(default: skip previously-ingested task_ids to prevent duplicates).",
-    )
-    sp.set_defaults(func=cmd_ingest)
-
-    sp = sub.add_parser(
-        "fleet",
-        help="cross-machine ledger sync via a shared git repo",
-    )
-    fls = sp.add_subparsers(dest="fleet_cmd", required=True)
-    fls.add_parser(
-        "status", help="list installed distributions per machine"
-    ).set_defaults(func=cmd_fleet_status)
-    sync = fls.add_parser(
-        "sync",
-        help="snapshot local events into the fleet repo and pull/push to remote",
-    )
-    sync.add_argument(
-        "--remote",
-        help="git URL for the shared fleet repo (sets/updates 'origin' on first run)",
-    )
-    sync.add_argument(
-        "--no-push",
-        action="store_true",
-        help="skip pull/push (local commit only)",
-    )
-    sync.set_defaults(func=cmd_fleet_sync)
 
     sp = sub.add_parser("package", help="list and inspect installed spindle packages")
     pks = sp.add_subparsers(dest="package_cmd", required=True)

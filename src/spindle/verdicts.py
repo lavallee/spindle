@@ -66,8 +66,9 @@ def list_verdicts() -> list[dict]:
 def list_candidates() -> list[dict]:
     """Draft verdicts a scout pass wrote into _candidates/, awaiting review.
 
-    These are the unreviewed end of the scout loop: ``spindle scout --apply-results``
-    drops candidate blocks here. Each dict carries the frontmatter plus a
+    These are the unreviewed end of a peer review pass, which drops candidate
+    blocks here. (The ``spindle scout`` command that wrote them is archived;
+    see docs/archived.md.) Each dict carries the frontmatter plus a
     ``_path`` so the caller can show or promote it.
     """
     d = _paths.candidates_dir()
