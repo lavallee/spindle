@@ -85,4 +85,11 @@ b = json.load(open('$W/blend.json'))
 assert b['schema'] == 'spindle.blend/v1' and b['digest'].startswith('sha256:')
 assert any(c['slug'] == 'yoinker' for c in b['catalog'])"
 
+step "lab freshness (keyless, no model catalog: reports, never blocks)"
+run spindle-lab freshness --write --json > "$W/freshness.json"
+py "
+import json
+f = json.load(open('$W/freshness.json'))
+assert f['schema'] == 'spindle.eval-freshness/v1' and f['catalog'] == 'no model catalog configured', f"
+
 echo "composition: pass"

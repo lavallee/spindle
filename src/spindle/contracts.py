@@ -37,6 +37,11 @@ SCHEMAS = {
     "judge-request": "judge-request.v1.schema.json",
     "judge-response": "judge-response.v1.schema.json",
     "receipts": "receipts.v1.schema.json",
+    "promotion-record": "promotion-record.v1.schema.json",
+    "model-profile": "model-profile.v1.schema.json",
+    "model-catalog": "model-catalog.v1.schema.json",
+    "eval-rerun": "eval-rerun.v1.schema.json",
+    "eval-freshness": "eval-freshness.v1.schema.json",
 }
 
 
@@ -67,8 +72,14 @@ def blend_manifest(
     repo: Path | None = None,
     eval_receipt: dict[str, Any] | None = None,
     catalog_index: dict[str, Any] | None = None,
+    model_profile_layer: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """The ``spindle.blend/v1`` manifest for one environment."""
+    """The ``spindle.blend/v1`` manifest for one environment.
+
+    ``model_profile_layer`` is the resolved model profile (its generation and
+    crutches, each with a retest). It is added only when a profile file exists
+    for ``model_profile``, so blends without one keep their digest.
+    """
     kernel_paths = house_mod.resolve_skills(house, house.kernel)
     kernel = []
     for name in house.kernel:
@@ -117,6 +128,8 @@ def blend_manifest(
         "overlays": overlays,
         "eval_gate": gate,
     }
+    if model_profile_layer is not None:
+        body["model_profile_layer"] = model_profile_layer
     digest = _sha256(json.dumps(body, sort_keys=True, separators=(",", ":")))
     return {
         **body,
@@ -155,10 +168,19 @@ def cmd_blend(args) -> int:
         receipt = (
             evaluation_mod.load_receipt(args.eval_receipt) if args.eval_receipt else None
         )
+        layer = None
+        if args.model_profile:
+            from . import modelprofile as profile_mod
+
+            try:
+                profile = profile_mod.find_profile(args.model_profile)
+            except profile_mod.ProfileError:
+                profile = None
+            layer = profile.layer() if profile is not None else None
         manifest = blend_manifest(
             house, harness=args.harness, model_profile=args.model_profile,
             task_type=args.task_type, repo=Path(args.repo) if args.repo else None,
-            eval_receipt=receipt, catalog_index=index,
+            eval_receipt=receipt, catalog_index=index, model_profile_layer=layer,
         )
     except (house_mod.HouseError, evaluation_mod.EvaluationError, OSError) as exc:
         print(f"spindle: {exc}", file=sys.stderr)

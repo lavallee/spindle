@@ -326,3 +326,11 @@ lifecycle.
   attribution, missed seeded issues, and correction time. Include clean controls.
 - **Handoff:** repeated exploration, missing decisions, invalid assumptions, time to
   first correct action, and eventual completion in a fresh context.
+
+## Automated promotion and retests
+
+`spindle lab promote` turns an eligible held-out receipt into a promotion
+through the control plane, with a post-promotion regression check and
+automatic rollback. Model profiles tie crutches to a model generation and
+rerun their evaluations when a newer model appears. See
+[promotion.md](promotion.md).

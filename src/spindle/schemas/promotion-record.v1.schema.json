@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/promotion-record.v1.schema.json",
+  "title": "spindle.promotion-record/v1",
+  "description": "One automated blend promotion, written by `spindle lab promote` to `$SPINDLE_HOME/promotions/<promotion_id>.json` before each step moves on, and updated in place by the automatic rollback and by `spindle lab revert`. A person reads it after the fact; nothing waits on them. `revert` is the exact command that undoes the promotion. Consumers: the weekly house digest, observability.",
+  "type": "object",
+  "required": [
+    "schema",
+    "promotion_id",
+    "recorded_at",
+    "promoted_at",
+    "status",
+    "coordinate",
+    "candidate",
+    "incumbent",
+    "house_rules",
+    "evaluation",
+    "decision",
+    "control_plane",
+    "regression",
+    "rollback",
+    "revert",
+    "history"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.promotion-record/v1"
+    },
+    "promotion_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "promoted_at": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "evaluating",
+        "promoting",
+        "promoted",
+        "rejected",
+        "held-for-approver",
+        "rolled-back",
+        "reverted",
+        "failed",
+        "dry-run"
+      ]
+    },
+    "actor": {
+      "type": "string"
+    },
+    "coordinate": {
+      "type": "object",
+      "required": [
+        "harness",
+        "model_profile",
+        "task_type",
+        "surface"
+      ],
+      "properties": {
+        "harness": {
+          "type": "string"
+        },
+        "model_profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "surface": {
+          "type": "object",
+          "required": [
+            "repo",
+            "harness"
+          ],
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "harness": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "required": [
+        "id",
+        "manifest",
+        "manifest_sha256",
+        "skill",
+        "skill_path",
+        "skill_digest",
+        "blend_digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "manifest": {
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "skill": {
+          "type": "string"
+        },
+        "skill_path": {
+          "type": "string"
+        },
+        "skill_digest": {
+          "type": "string"
+        },
+        "blend_digest": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "blend": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "blend.v1.schema.json"
+            }
+          ]
+        }
+      }
+    },
+    "incumbent": {
+      "type": "object",
+      "required": [
+        "blend_digest"
+      ],
+      "properties": {
+        "blend_digest": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "blend": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "blend.v1.schema.json"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "house_rules": {
+      "type": "object",
+      "required": [
+        "touched",
+        "boundary"
+      ],
+      "properties": {
+        "touched": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "rule",
+              "tag",
+              "approver"
+            ],
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              },
+              "approver": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "approver": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "evaluation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "evaluation_id",
+            "receipt_id",
+            "receipt_path",
+            "eligible"
+          ],
+          "properties": {
+            "evaluation_id": {
+              "type": "string"
+            },
+            "receipt_id": {
+              "type": "string"
+            },
+            "receipt_path": {
+              "type": "string"
+            },
+            "split": {
+              "type": "string"
+            },
+            "eligible": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "observed_delta": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "skill_sha256": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "decided_at"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "promote",
+                "reject",
+                "hold",
+                "would-evaluate"
+              ]
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "approver": {
+              "type": "string"
+            },
+            "decided_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      ]
+    },
+    "control_plane": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "via",
+            "ok",
+            "command",
+            "exit_code"
+          ],
+          "properties": {
+            "via": {
+              "enum": [
+                "lease",
+                "adopt"
+              ]
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "command": {
+              "type": "string"
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "lease_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "expires_at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "activation_receipt_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoption_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "previous_adoption_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stderr_tail": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "regression": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "checked_at",
+            "passed",
+            "reasons"
+          ],
+          "properties": {
+            "checked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "passed": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "manifest": {
+              "type": "string"
+            },
+            "receipt_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "receipt_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "max_regression": {
+              "type": "number"
+            },
+            "surface": {
+              "type": "object"
+            },
+            "summaries": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "rollback": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "at",
+            "automatic",
+            "reason",
+            "command",
+            "exit_code"
+          ],
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "automatic": {
+              "type": "boolean"
+            },
+            "actor": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "command": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "stderr_tail": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "revert": {
+      "description": "The exact command that undoes this promotion and records who did it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revert_control_plane": {
+      "description": "The control-plane command `revert` runs.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "blend": {
+      "description": "A one-line label for the candidate blend (for digests).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "description": "A one-line summary of the deciding evidence (for digests).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "at",
+          "event"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "event": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

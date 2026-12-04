@@ -7,7 +7,7 @@ They have different callers, run at different times, and keep separate state.
 | --- | --- | --- | --- |
 | Selector | `spindle-select` | a person or job runtime, before and after each task | `house.toml` pointer, `catalog/`, `selections/`, `usage.jsonl`, the house install record |
 | Control plane | `spindle-ctl` | a host operator or a dispatcher, at session or job start | lease, adoption, startup and realization receipts, `surface-locks/`, `ownership/` |
-| Lab | `spindle-lab` | whoever promotes a skill or blend, or reviews coverage | evaluation receipts, `chippability.jsonl`; `receipts` writes nothing |
+| Lab | `spindle-lab` | whoever promotes a skill or blend, or reviews coverage; a timer for retests | evaluation receipts, `chippability.jsonl`, `promotions/`, `eval-queue/`, `freshness/`, `models/`; `receipts` writes nothing |
 
 `spindle` still offers every command. `spindle-select` imports only the
 selector's modules, so a broken control-plane or lab module cannot stop
@@ -31,6 +31,10 @@ One owner per surface:
   older Spindle render; anything else is reported as a conflict, never replaced.
 - **The control plane** writes only the lease and adoption entries its own
   receipts name, and does not import the house module.
+- **The lab** never mutates a surface itself. `spindle lab promote` and its
+  automatic rollback run the control plane's own commands (`borrow`,
+  `adopt`, `release`, `rollback`, `retire`) and record what they returned.
+  See [promotion.md](promotion.md).
 
 A skill that should always be on goes in the house kernel. A skill a job needs
 temporarily is leased by the control plane. One name is never both.

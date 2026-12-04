@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/model-catalog.v1.schema.json",
+  "title": "spindle.model-catalog/v1",
+  "description": "The models a host can see, printed by the catalog command a house names in `[models] catalog` (or `SPINDLE_MODEL_CATALOG`). Model ids are `provider/model`. `first_seen` is when the catalog first saw the model; a model first seen after a crutch's newest evaluation triggers a rerun. Spindle ships no catalog. Consumers: `spindle lab models check`, `spindle lab freshness`.",
+  "type": "object",
+  "required": [
+    "schema",
+    "models"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.model-catalog/v1"
+    },
+    "observed_at": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "first_seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[^/]+/.+$"
+          },
+          "first_seen": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "harness_builds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "harness",
+          "build"
+        ],
+        "properties": {
+          "harness": {
+            "type": "string"
+          },
+          "build": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
