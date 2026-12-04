@@ -7,6 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- Published JSON Schemas for Spindle's records in `src/spindle/schemas/`
+  (selection, brief, outcome, blend, evaluation receipt, judge request and
+  response), printed by `spindle schema`. `tests/test_contracts.py` validates
+  what Spindle writes, invalid fixtures, and 0.4.x-era records against today's
+  consumers. See `docs/contracts.md`.
+- `spindle report --task-type T [--task-type-rule R]` records the task type a
+  runtime classified the work as, as structured `task_type` / `task_type_rule`
+  fields on the outcome record.
+- `spindle brief --json` carries `schema: spindle.brief/v1` and `record`, the
+  full `spindle.selection/v1` record, beside the delivered `skills`.
+- Outcome rows carry `schema: spindle.outcome/v1`.
+- New `spindle blend --harness H --json`: the `spindle.blend/v1` manifest for
+  this machine (house rules and kernel digests, catalog pins, harness, model
+  profile, task type, repository overlay, eval gate) with a host-stable digest.
+- Selection files are written atomically; a torn file reads as missing.
+
 - **Breaking:** the judge is a contract, not a vendor call. Public Spindle no
   longer calls any hosted judge or reads its key (`TYPESAFE_API_KEY`,
   `SPINDLE_JEV_KEY_FILE` and `jev_key_file` are gone). The default is lexical;

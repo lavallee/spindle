@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import sys
@@ -345,6 +346,7 @@ def cmd_find(args) -> int:
 def cmd_brief(args) -> int:
     try:
         selection = _select(args)
+        record = copy.deepcopy(selection)  # as selected, before delivery policy
         delivery = "inline" if args.inline else "path"
         if args.inline:
             # Inline text is paid for whether or not it is used, so embed fewer
@@ -371,7 +373,9 @@ def cmd_brief(args) -> int:
         else:
             block = sourcing_mod.prompt_block(selection, inline=args.inline)
         payload = {
+            "schema": "spindle.brief/v1",
             "selection": selection["id"],
+            "record": record,
             "skills": sourcing_mod.skills_record(selection, delivery),
             "prompt_block": block,
             "read_roots": catalog_mod.read_roots(catalog_mod.load_index()),
@@ -423,6 +427,7 @@ def cmd_report(args) -> int:
         event = sourcing_mod.report(
             outcome=args.outcome, selection_id=args.selection, job=args.job,
             loaded=args.loaded, helped=args.helped, hurt=args.hurt, note=args.note,
+            task_type=args.task_type, task_type_rule=args.task_type_rule,
         )
     except house_mod.HouseError as exc:
         return _fail(exc)
@@ -562,6 +567,9 @@ def register(sub) -> None:
     sp.add_argument("--helped", action="append", metavar="REF")
     sp.add_argument("--hurt", action="append", metavar="REF")
     sp.add_argument("--note", default="")
+    sp.add_argument("--task-type", help="the task type the runtime classified the work as")
+    sp.add_argument("--task-type-rule",
+                    help="what decided the task type (a rule id, a classifier name)")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_report)
 

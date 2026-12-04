@@ -195,7 +195,7 @@ judge_timeout_s = 12
   `{"schema": "spindle.judge-response/v1", "judge": "<name>", "policy": "<id>",
   "scores": {"<ref or id>": 0.0-1.0}}`. Decision models, which return one
   calibrated probability per question, fit this shape directly; their adapters
-  live outside Spindle.
+  live outside Spindle. The schemas are listed in [contracts.md](contracts.md).
 
 The judge is advisory and fail-soft: a missing command, a timeout, a non-zero
 exit, or a malformed answer moves to the next judge in the chain and finally to

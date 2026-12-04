@@ -1,0 +1,4 @@
+{"job": "job-1234", "judge": "jev", "kind": "selection", "offered": ["up/bughunt", "up/tdd"], "selected": ["up/bughunt"], "selection": "sel_0a1b2c3d4e5f", "ts": "2026-11-20T14:02:11Z"}
+{"digest": "sha256:abababababababababababababababababababababababababababababababab", "job": "job-1234", "kind": "loaded", "ref": "up/bughunt", "selection": "sel_0a1b2c3d4e5f", "ts": "2026-11-20T14:05:00Z"}
+{"helped": ["up/bughunt"], "hurt": [], "job": "job-1234", "kind": "outcome", "loaded": ["up/bughunt"], "note": "", "outcome": "accepted", "selection": "sel_0a1b2c3d4e5f", "ts": "2026-11-20T15:00:00Z"}
+{"helped": [], "hurt": [], "job": "job-9", "kind": "outcome", "loaded": [], "note": "no skill opened", "outcome": "rejected", "selection": null, "ts": "2026-11-21T09:00:00Z"}

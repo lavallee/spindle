@@ -1,0 +1,55 @@
+{
+ "candidates": [
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "description": "Diagnose a failing test by finding the root cause.",
+   "digest": "sha256:abababababababababababababababababababababababababababababababab",
+   "judged": null,
+   "lexical": 1.0,
+   "name": "bughunt",
+   "path": "/home/user/.spindle/catalog/sources/up/bughunt",
+   "prior": 0.5,
+   "ref": "up/bughunt",
+   "requires_install": false,
+   "risks": [],
+   "score": 1.0,
+   "selected": true,
+   "source": "up",
+   "words": 412
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "description": "Diagnose a failing test by finding the root cause.",
+   "digest": "sha256:abababababababababababababababababababababababababababababababab",
+   "judged": null,
+   "lexical": 0.42,
+   "name": "tdd",
+   "path": "/home/user/.spindle/catalog/sources/up/tdd",
+   "prior": 0.5,
+   "ref": "up/tdd",
+   "requires_install": false,
+   "risks": [],
+   "score": 0.42,
+   "selected": false,
+   "source": "up",
+   "words": 412
+  }
+ ],
+ "confidence": "lexical",
+ "created_at": "2026-10-12T23:11:18Z",
+ "house_version": "0.1.9",
+ "id": "sel_63dc412b3b66",
+ "job": null,
+ "judge": "none",
+ "judge_note": "no TypeSafe key configured",
+ "judge_policy": null,
+ "project": {
+  "name": "example",
+  "stack": [
+   "python"
+  ]
+ },
+ "schema": "spindle.selection/v1",
+ "task_excerpt": "diagnose a flaky failing test",
+ "task_sha256": "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+}
