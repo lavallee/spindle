@@ -113,9 +113,12 @@ spindle catalog update upstream            # what a newer commit would change
 Sources are exported without hooks, install scripts, or package managers;
 Spindle reads skill text and never runs a catalog skill's code. `find` ranks by
 full-text search, optionally over phrases from a search expander, weights by
-each skill's record, and asks a judge (the Jev decision model, with a
-`TYPESAFE_API_KEY`) whether each candidate would materially help. Without a
-judge it returns a shortlist marked `lexical`. Every offer, read, and outcome
+each skill's record, and can ask a judge whether each candidate would
+materially help. The default is no judge: a shortlist marked `lexical`, with no
+key and no task text leaving the machine. `--judge somm` (or `judge = "somm"` in
+the house) asks a model through [Somm](https://github.com/lavallee/somm), local
+or hosted; any other command that speaks the judge contract plugs in by name
+(`spindle-judge-<name>`), which is how decision-model judges are added. Every offer, read, and outcome
 goes to `~/.spindle/usage.jsonl`; `spindle usage` shows the result.
 
 ## For job runtimes

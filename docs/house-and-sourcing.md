@@ -163,15 +163,44 @@ text, then fuses the rankings by reciprocal rank. A missing command, a non-zero
 exit, a timeout, or empty output means no expansion, and `--expand none` skips
 it. Task text reaches whatever the command calls.
 
-With a judge, `find` makes a selection. The built-in judge is the Jev decision
-model: one call asks, per candidate, whether loading that skill would materially
-improve the work, and gets back a calibrated probability. Candidates at or above
-0.6 are selected, and selecting nothing is a valid answer. Enable it with
-`TYPESAFE_API_KEY`, or name a key file with `SPINDLE_JEV_KEY_FILE` or
-`jev_key_file = "..."` in `~/.spindle/house.toml`. The judge is advisory and
-fail-soft: a missing key, a timeout, or a malformed answer falls back to the
-lexical shortlist and says so. Task text is sent to the judge's provider; use
-`--judge none` when that is not acceptable.
+With a judge, `find` makes a selection. A judge asks, per candidate, whether
+loading that skill would materially improve the work, and answers with a
+probability. Candidates at or above 0.6 are selected, and selecting nothing is a
+valid answer. The default is no judge (`lexical`). Name one in the house, for
+this machine, or per call:
+
+```toml
+# house.toml (every machine that uses the house)
+[sourcing]
+judge = ["jev", "somm"]           # a fallback chain; the first that answers wins
+
+# ~/.spindle/house.toml (this machine; overrides the house)
+judge = "somm"
+judge_somm_provider = "ollama"     # optional: pin Somm's route
+judge_somm_model = "qwen2.5:7b"
+judge_timeout_s = 12
+```
+
+`SPINDLE_JUDGE` overrides both, and `--judge` overrides everything for one call.
+
+- `somm` is built in. It asks a model through `somm generate` (workload
+  `spindle-skill-judge`), so the route, spend and failures appear with your other
+  model calls. Somm chooses the model unless you pin one; it need not be local.
+- Any other name is a *judge command*: `spindle-judge-<name>` in the house's
+  `bin/` directory or on `PATH`. A value with a slash or a space is run as a
+  command line, relative to the house directory. The command reads one
+  `spindle.judge-request/v1` object on stdin (the task, project facts, and each
+  candidate's `id`, `ref`, `name`, `description` and a fully formed `question`)
+  and prints one `spindle.judge-response/v1` object:
+  `{"schema": "spindle.judge-response/v1", "judge": "<name>", "policy": "<id>",
+  "scores": {"<ref or id>": 0.0-1.0}}`. Decision models, which return one
+  calibrated probability per question, fit this shape directly; their adapters
+  live outside Spindle.
+
+The judge is advisory and fail-soft: a missing command, a timeout, a non-zero
+exit, or a malformed answer moves to the next judge in the chain and finally to
+the lexical shortlist, with a note saying why. Task text is sent to whatever the
+judge calls; use `--judge none` when that is not acceptable.
 
 `use` hands over one skill as a path to read, which works in any harness that
 can read files and needs no install, lease, or reload. `--print` emits the text

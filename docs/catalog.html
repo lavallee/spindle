@@ -135,7 +135,7 @@ notes = "Shown to agents beside each skill from this source."</code></pre>
     <div class="stage"><span class="n">04</span><h4>Judge</h4>
       <p>Would this skill materially help? At or above 0.6 is selected. None
       is a fine answer.</p>
-      <span class="mod">--judge auto|jev|none</span></div>
+      <span class="mod">--judge auto|none|somm|&lt;name&gt;</span></div>
     <div class="stage"><span class="n">05</span><h4>Receipt</h4>
       <p>The selection is saved with its candidates, scores, and skill
       digests.</p>
@@ -157,13 +157,17 @@ notes = "Shown to agents beside each skill from this source."</code></pre>
   </div>
 
   <div class="article-mrow">
-    <p><strong>The judge</strong> is the Jev decision model: one call, a
-    calibrated probability per candidate. Enable it with
-    <code>TYPESAFE_API_KEY</code>, or name a key file with
-    <code>SPINDLE_JEV_KEY_FILE</code> or <code>jev_key_file</code> in
-    <code>~/.spindle/house.toml</code>. It is advisory and fail-soft: a missing
-    key, a timeout, or a malformed answer falls back to the text-match shortlist,
-    marked <code>lexical</code>, and says so.</p>
+    <p><strong>The judge</strong> is optional. The default is none: a text-match
+    shortlist marked <code>lexical</code>. <code>somm</code> asks a model through
+    Somm, local or hosted. Any other name runs a judge command,
+    <code>spindle-judge-&lt;name&gt;</code>, that reads a
+    <code>spindle.judge-request/v1</code> object and prints a probability per
+    candidate; decision models plug in this way. Set it with
+    <code>[sourcing] judge</code> in <code>house.toml</code>, <code>judge</code>
+    in <code>~/.spindle/house.toml</code>, <code>SPINDLE_JUDGE</code>, or
+    <code>--judge</code>; a list is a fallback chain. It is advisory and
+    fail-soft: a missing command, a timeout, or a malformed answer falls back to
+    the next judge and then to the shortlist, and says so.</p>
     <aside class="article-marginnote">
       <span class="term">why a judge</span>
       Text match finds the neighbourhood. It cannot tell a skill that would help
