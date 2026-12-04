@@ -7,6 +7,33 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- `spindle lab promote CANDIDATE.toml` (also `spindle-lab promote`): automated
+  blend promotion (decision D3). It runs the candidate's held-out evaluation
+  with the paired runner, promotes on pass through the control plane's own
+  `borrow` (lease) or `adopt`, then runs a post-promotion regression check:
+  the surface's startup check plus a regression evaluation. On failure it
+  rolls back automatically with the recorded command. Candidates that touch a
+  house rule tagged `boundary` (or untagged, or unknown) in `rules.toml` are
+  held for that rule's named owner. Every run writes
+  `$SPINDLE_HOME/promotions/<id>.json` (`spindle.promotion-record/v1`) with the
+  candidate and incumbent blends, the eval receipt, the decision, the
+  rollback and an exact revert command. Related commands:
+  `spindle lab promotions` and `spindle lab revert ID --reason ...`.
+- Model profiles (`spindle.model-profile/v1`): crutches tied to a model
+  generation, each with a retest (eval, watched model patterns, max age).
+  `spindle blend --model-profile` adds the profile as `model_profile_layer`
+  when one exists.
+- Retest triggers: `spindle lab models check` reads the house's model catalog
+  command (`[models] catalog`, `spindle.model-catalog/v1`). It queues
+  `spindle.eval-rerun/v1` reruns for crutches whose newest receipt predates a
+  watched model. `spindle lab retest run` runs them.
+- `spindle lab freshness [--max-age-days N] [--write]`, and `spindle eval matrix
+  freshness` with no receipt, flag profile evals that are older than N days or
+  than the newest watched model. With `--write` the result goes to
+  `$SPINDLE_HOME/freshness/latest.json` (`spindle.eval-freshness/v1`). This
+  check reports; it never blocks.
+- See `docs/promotion.md`.
+
 ## [0.7.0] - 2026-12-04
 
 - `spindle receipts` (`spindle-lab receipts`): runtime receipts as a join, not

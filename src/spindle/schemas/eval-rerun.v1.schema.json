@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/eval-rerun.v1.schema.json",
+  "title": "spindle.eval-rerun/v1",
+  "description": "A queued evaluation rerun, written by `spindle lab models check` to `$SPINDLE_HOME/eval-queue/<rerun_id>.json` when a watched model is newer than a crutch's last evaluation, and completed by `spindle lab retest run`. Consumers: `spindle lab freshness`, observability.",
+  "type": "object",
+  "required": [
+    "schema",
+    "rerun_id",
+    "queued_at",
+    "status",
+    "profile",
+    "crutch",
+    "eval_manifest",
+    "trigger",
+    "command"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.eval-rerun/v1"
+    },
+    "rerun_id": {
+      "type": "string"
+    },
+    "queued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "done",
+        "failed"
+      ]
+    },
+    "profile": {
+      "type": "string"
+    },
+    "generation": {
+      "type": "string"
+    },
+    "crutch": {
+      "type": "string"
+    },
+    "eval_manifest": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "object",
+      "required": [
+        "kind",
+        "model",
+        "first_seen"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "new-model",
+            "model-newer-than-eval"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "first_seen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_evaluated_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "date-time"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "receipt_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "receipt_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "result": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

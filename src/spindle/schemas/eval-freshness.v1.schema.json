@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/eval-freshness.v1.schema.json",
+  "title": "spindle.eval-freshness/v1",
+  "description": "Model-profile evaluation freshness, printed by `spindle lab freshness --json` and written to `$SPINDLE_HOME/freshness/latest.json` with `--write`. A row is stale when its newest receipt is older than its max age or than the newest catalog model it watches, or when it has never run. It reports and never blocks. Consumers: the weekly house digest.",
+  "type": "object",
+  "required": [
+    "schema",
+    "checked_at",
+    "catalog",
+    "stale",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.eval-freshness/v1"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "max_age_days": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "catalog": {
+      "type": "string"
+    },
+    "profiles": {
+      "type": "integer"
+    },
+    "stale": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "written_to": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "profile",
+          "crutch",
+          "eval",
+          "last_evaluated_at",
+          "flags",
+          "fresh"
+        ],
+        "properties": {
+          "profile": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "string"
+          },
+          "crutch": {
+            "type": "string"
+          },
+          "eval": {
+            "type": "string"
+          },
+          "last_evaluated_at": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "age_days": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_age_days": {
+            "type": "integer"
+          },
+          "receipt_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "newest_model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "newest_model_first_seen": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "rerun_queued": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

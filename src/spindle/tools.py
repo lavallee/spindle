@@ -12,8 +12,9 @@ They have different callers and cadences and share no state files (see
     The control plane for installed skills: custody, leases, adoption, startup,
     harness realization.
 ``spindle-lab``
-    The evaluation lab: paired evaluation runs, promotion evidence, and
-    runtime receipts (coverage and outcome joined from job records).
+    The evaluation lab: paired evaluation runs, promotion evidence, runtime
+    receipts (coverage and outcome joined from job records), automated blend
+    promotion with rollback (``spindle lab``), model profiles and retests.
 
 ``spindle`` keeps every command, for compatibility.
 
@@ -32,7 +33,7 @@ import sys
 SELECTOR_COMMANDS = frozenset(
     {"house", "catalog", "find", "brief", "use", "report", "usage", "schema", "blend"}
 )
-LAB_COMMANDS = frozenset({"eval", "optimize", "chippability", "receipts"})
+LAB_COMMANDS = frozenset({"eval", "optimize", "chippability", "receipts", "lab"})
 CONTROL_PLANE_COMMANDS = frozenset({
     # custody and source trust
     "inspect", "source", "vendor", "package", "dist", "skill", "capability",
@@ -65,6 +66,10 @@ def ctl_main(argv: list[str] | None = None) -> int:
 
 
 def lab_main(argv: list[str] | None = None) -> int:
-    from . import cli
+    from . import cli, lab_cli
 
-    return cli.main(argv, prog="spindle-lab", only=LAB_COMMANDS)
+    args = list(sys.argv[1:] if argv is None else argv)
+    # `spindle-lab promote ...` reads as `spindle lab promote ...`.
+    if args[:1] and args[0] in lab_cli.SUBCOMMANDS:
+        args.insert(0, "lab")
+    return cli.main(args, prog="spindle-lab", only=LAB_COMMANDS)

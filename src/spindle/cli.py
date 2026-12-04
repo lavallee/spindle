@@ -25,7 +25,7 @@ from . import distributions as distributions_mod
 from . import doctrine as doctrine_mod
 from . import evaluation as evaluation_mod
 from . import hooks as hooks_mod
-from . import contracts, house_cli, receipts
+from . import contracts, house_cli, lab_cli, receipts
 from . import inventory as inventory_mod
 from . import intent as intent_mod
 from . import ledger as ledger_mod
@@ -3885,6 +3885,13 @@ def cmd_matrix_run(args) -> int:
 
 
 def cmd_matrix_freshness(args) -> int:
+    if args.receipt is None:
+        return lab_cli.run_freshness(
+            args.max_age_days, write=args.write, strict=False, as_json=args.json
+        )
+    if not args.coordinate:
+        print("minimalism freshness error: a receipt needs --coordinate", file=sys.stderr)
+        return 1
     try:
         receipt = minimalism_mod.load_receipt(args.receipt)
         coordinate = _coordinate_arguments(args.coordinate)
@@ -5173,15 +5180,18 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     matrix.add_argument("--json", action="store_true")
     matrix.set_defaults(func=cmd_matrix_run)
     matrix = matrix_commands.add_parser(
-        "freshness", help="compare a receipt with the complete current coordinate"
+        "freshness",
+        help="compare a receipt with the complete current coordinate; with no "
+        "receipt, sweep every model profile (spindle lab freshness)",
     )
-    matrix.add_argument("receipt")
+    matrix.add_argument("receipt", nargs="?")
     matrix.add_argument(
         "--coordinate",
         action="append",
-        required=True,
         help="current KEY=VALUE coordinate (repeat for all required dimensions)",
     )
+    matrix.add_argument("--max-age-days", type=int)
+    matrix.add_argument("--write", action="store_true")
     matrix.add_argument("--json", action="store_true")
     matrix.set_defaults(func=cmd_matrix_freshness)
 
@@ -5310,6 +5320,7 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     house_cli.register(sub)
     contracts.register(sub)
     receipts.register(sub)
+    lab_cli.register(sub)
     if only is not None:
         # One tool's view (spindle-ctl, spindle-lab; see spindle.tools).
         for name in [name for name in sub.choices if name not in only]:
