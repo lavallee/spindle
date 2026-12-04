@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
 - `spindle lab promote CANDIDATE.toml` (also `spindle-lab promote`): automated
   blend promotion (decision D3). It runs the candidate's held-out evaluation
   with the paired runner, promotes on pass through the control plane's own
