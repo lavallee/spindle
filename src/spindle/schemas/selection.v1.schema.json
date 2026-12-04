@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/selection.v1.schema.json",
+  "title": "spindle.selection/v1",
+  "description": "One selection of catalog skills for one task, as written to $SPINDLE_HOME/selections/<id>.json and printed by `spindle find --json` and as `record` by `spindle brief --json`. Producer: Spindle. Consumers: job runtimes, outcome reporters, evaluators. Additive fields may appear; consumers must ignore unknown fields.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "created_at",
+    "job",
+    "task_sha256",
+    "task_excerpt",
+    "project",
+    "judge",
+    "judge_policy",
+    "judge_note",
+    "confidence",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.selection/v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^sel_[0-9a-f]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "job": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "task_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "task_excerpt": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "project": {
+      "type": "object",
+      "description": "Code-derived facts about the repository: name, stack, patterns."
+    },
+    "judge": {
+      "type": "string",
+      "description": "Which judge answered (e.g. somm, jev, a command name), or none when the selection is lexical."
+    },
+    "judge_policy": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The answering judge's policy id; null when lexical."
+    },
+    "judge_note": {
+      "type": "string",
+      "description": "Why no judge answered, when one was configured or tried."
+    },
+    "expanded_queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "expand_note": {
+      "type": "string"
+    },
+    "confidence": {
+      "enum": [
+        "judged",
+        "lexical"
+      ]
+    },
+    "house_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "confidence": {
+            "const": "lexical"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "judge": {
+            "const": "none"
+          },
+          "judge_policy": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "confidence": {
+            "const": "judged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "judge": {
+            "not": {
+              "const": "none"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "required": [
+        "ref",
+        "name",
+        "description",
+        "digest",
+        "lexical",
+        "prior",
+        "score",
+        "judged",
+        "selected"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^[^/\\s]+/[^\\s]+$"
+        },
+        "source": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requires_install": {
+          "type": "boolean"
+        },
+        "risks": {
+          "type": "array"
+        },
+        "lexical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "prior": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0
+        },
+        "judged": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

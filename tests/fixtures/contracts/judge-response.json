@@ -1,0 +1,9 @@
+{
+ "schema": "spindle.judge-response/v1",
+ "judge": "example",
+ "policy": "example-v1",
+ "scores": {
+  "up/bughunt": 0.9,
+  "c1": 0.1
+ }
+}

@@ -125,7 +125,8 @@ goes to `~/.spindle/usage.jsonl`; `spindle usage` shows the result.
 
 ```bash
 spindle brief --json --task-file - --repo "$WORKTREE" < commission.md
-spindle report --selection "$SELECTION" --job "$JOB_ID" --outcome accepted
+spindle report --selection "$SELECTION" --job "$JOB_ID" --outcome accepted \
+  --task-type design
 ```
 
 `brief` returns a `prompt_block` to append to the agent's prompt (skills offered
@@ -133,7 +134,9 @@ by path), a `skills` record to keep with the job's receipt (refs, digests, judge
 probabilities), the `selection` id for `report`, and the `read_roots` a sandbox
 must allow. Set `SPINDLE_JOB` in the agent's environment to attribute its own
 `find` and `use` calls. Treat any failure as "no skills offered": sourcing never
-gates a job. See [the catalog page](https://lavallee.github.io/spindle/catalog.html#runtimes).
+gates a job. `brief --json` also carries `record`, the full selection record.
+Every record has a published JSON Schema (`spindle schema`); see
+[published records](docs/contracts.md). See [the catalog page](https://lavallee.github.io/spindle/catalog.html#runtimes).
 
 ## When a skill must be installed: try before adopting
 
@@ -189,7 +192,8 @@ bound for Hermes from different repositories share that namespace.
   catalog](https://lavallee.github.io/spindle/catalog.html), and the
   [guide](https://lavallee.github.io/spindle/guide.html).
 - [The house, the catalog, and sourcing on demand](docs/house-and-sourcing.md):
-  the full reference.
+  the full reference. [Published records](docs/contracts.md): the schemas, the
+  blend manifest, and the failure policy per seam.
 - [The vetting lifecycle](https://lavallee.github.io/spindle/lifecycle.html) and
   [candidate inspection and leases](docs/local-lifecycle.md).
 - [Startup integrity](docs/startup-integrity.md),

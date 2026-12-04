@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/brief.v1.schema.json",
+  "title": "spindle.brief/v1",
+  "description": "What `spindle brief --json` prints. `record` is the full spindle.selection/v1 record as the selector made it; `skills` is what was delivered to the agent (after inline caps and the unjudged policy). Producer: Spindle. Consumers: job runtimes and context builders.",
+  "type": "object",
+  "required": [
+    "schema",
+    "selection",
+    "record",
+    "skills",
+    "prompt_block",
+    "read_roots"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.brief/v1"
+    },
+    "selection": {
+      "type": "string",
+      "pattern": "^sel_[0-9a-f]{12}$"
+    },
+    "record": {
+      "$ref": "selection.v1.schema.json"
+    },
+    "skills": {
+      "type": "object",
+      "required": [
+        "selection",
+        "confidence",
+        "delivery",
+        "offered"
+      ],
+      "properties": {
+        "selection": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "judged",
+            "lexical"
+          ]
+        },
+        "house_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivery": {
+          "enum": [
+            "path",
+            "inline",
+            "pointer",
+            "none"
+          ]
+        },
+        "offered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "digest",
+              "judged"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "judged": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "prompt_block": {
+      "type": "string"
+    },
+    "read_roots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rules": {
+      "type": "object",
+      "required": [
+        "version",
+        "text"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

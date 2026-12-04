@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/judge-response.v1.schema.json",
+  "title": "spindle.judge-response/v1",
+  "description": "What a judge command prints on stdout: a probability in [0, 1] for every candidate, keyed by ref or by id. Producer: a judge command. Consumer: Spindle. Anything that does not validate (or misses a candidate) is treated as no judgment.",
+  "type": "object",
+  "required": [
+    "scores"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.judge-response/v1"
+    },
+    "judge": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "policy": {
+      "type": "string"
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

@@ -25,7 +25,7 @@ from . import distributions as distributions_mod
 from . import doctrine as doctrine_mod
 from . import evaluation as evaluation_mod
 from . import hooks as hooks_mod
-from . import house_cli
+from . import contracts, house_cli
 from . import inventory as inventory_mod
 from . import intent as intent_mod
 from . import ledger as ledger_mod
@@ -5308,6 +5308,7 @@ def main(argv=None) -> int:
         migration.set_defaults(func=cmd_migrate)
 
     house_cli.register(sub)
+    contracts.register(sub)
 
     parse_argv = list(argv) if argv is not None else sys.argv[1:]
     launch_args: list[str] = []

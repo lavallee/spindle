@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/evaluation-receipt.v2.schema.json",
+  "title": "spindle.evaluation-receipt/v2",
+  "description": "A paired baseline/variant evaluation run, written by `spindle eval run`. Promotion reads `promotion.eligible`; an invalid receipt blocks promotion. Producer: the evaluation lab. Consumers: promotion, blend eval gates, observability.",
+  "type": "object",
+  "required": [
+    "schema",
+    "schema_version",
+    "evaluation_id",
+    "run_id",
+    "created_at",
+    "manifest",
+    "manifest_sha256",
+    "skill",
+    "skill_path",
+    "skill_sha256",
+    "dimensions",
+    "seed",
+    "split_requested",
+    "runs",
+    "summaries",
+    "promotion",
+    "receipt_id"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.evaluation-receipt/v2"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "evaluation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "manifest": {
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "skill": {
+      "type": "string"
+    },
+    "skill_path": {
+      "type": "string"
+    },
+    "skill_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dimensions": {
+      "type": "object"
+    },
+    "required_variant_gates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "origin": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "schema"
+          ],
+          "properties": {
+            "schema": {
+              "const": "spindle.procedure-origin/v1"
+            }
+          }
+        }
+      ]
+    },
+    "evaluation_tuple": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/tuple"
+        }
+      ]
+    },
+    "baseline_tuple": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/tuple"
+        }
+      ]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "split_requested": {
+      "enum": [
+        "development",
+        "held_out",
+        "all"
+      ]
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "split",
+          "arm",
+          "status"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "split": {
+            "enum": [
+              "development",
+              "held_out"
+            ]
+          },
+          "arm": {
+            "enum": [
+              "baseline",
+              "variant"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "error"
+            ]
+          }
+        }
+      }
+    },
+    "summaries": {
+      "type": "object"
+    },
+    "promotion": {
+      "type": "object",
+      "required": [
+        "eligible",
+        "reasons",
+        "required_cases",
+        "required_improvement",
+        "observed_delta"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^spr-eval-[0-9a-f]{24}$"
+    }
+  },
+  "$defs": {
+    "tuple": {
+      "type": "object",
+      "required": [
+        "implementation",
+        "profile",
+        "model",
+        "harness"
+      ],
+      "properties": {
+        "implementation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

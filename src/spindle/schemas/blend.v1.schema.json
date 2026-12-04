@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/blend.v1.schema.json",
+  "title": "spindle.blend/v1",
+  "description": "A blend manifest: what one environment loads, pinned. The house rules and kernel, the catalog pins, the harness, the model profile, the task type and the repository overlay, plus the evaluation gate that admitted it. Printed by `spindle blend --json`; `digest` covers everything except `created_at` and `digest`, so two hosts with the same blend report the same digest. Consumers: job receipts (blend digest per attempt), the evaluation lab, promotion records.",
+  "type": "object",
+  "required": [
+    "schema",
+    "created_at",
+    "digest",
+    "house",
+    "catalog",
+    "harness",
+    "model_profile",
+    "task_type",
+    "overlays",
+    "eval_gate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.blend/v1"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "house": {
+      "type": "object",
+      "required": [
+        "version",
+        "rules_digest",
+        "kernel"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "rules_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "kernel": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "digest"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "digest": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slug",
+          "commit"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "harness": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_profile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "task_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "repo",
+              "project"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locked_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skills": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "eval_gate": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "evaluation_id",
+            "receipt_id",
+            "eligible"
+          ],
+          "properties": {
+            "evaluation_id": {
+              "type": "string"
+            },
+            "receipt_id": {
+              "type": "string"
+            },
+            "eligible": {
+              "type": "boolean"
+            },
+            "observed_delta": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

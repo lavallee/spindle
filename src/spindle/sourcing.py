@@ -29,6 +29,7 @@ from . import paths
 from .house import HouseError, read_repo_lock, skill_body
 
 SELECTION_SCHEMA = "spindle.selection/v1"
+OUTCOME_SCHEMA = "spindle.outcome/v1"
 RECALL_LIMIT = 12
 RRF_K = 10
 JUDGE_THRESHOLD = 0.6
@@ -318,7 +319,10 @@ def save_selection(selection: dict[str, Any]) -> Path:
     directory = selections_dir()
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{selection['id']}.json"
-    path.write_text(json.dumps(selection, indent=1, sort_keys=True) + "\n", "utf-8")
+    # Write then rename, so a reader (or a crash) never sees a partial record.
+    partial = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    partial.write_text(json.dumps(selection, indent=1, sort_keys=True) + "\n", "utf-8")
+    os.replace(partial, path)
     record(
         {
             "kind": "selection",
@@ -346,7 +350,10 @@ def load_selection(
     path = selections_dir() / f"{selection_id}.json"
     if not path.is_file():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None  # an empty file left by a pre-0.6 interrupted write
 
 
 # ------------------------------------------------------------------- delivery
@@ -470,6 +477,8 @@ def report(
     helped: list[str] | None = None,
     hurt: list[str] | None = None,
     note: str = "",
+    task_type: str | None = None,
+    task_type_rule: str | None = None,
 ) -> dict[str, Any]:
     if outcome not in OUTCOMES:
         raise HouseError(f"outcome must be one of: {', '.join(OUTCOMES)}")
@@ -490,6 +499,7 @@ def report(
         record({"kind": "loaded", "ref": ref, "digest": digests.get(ref),
                 "selection": selection_key, "job": job, "observed_by": "runtime"})
     event = {
+        "schema": OUTCOME_SCHEMA,
         "kind": "outcome",
         "selection": selection_key,
         "job": job,
@@ -499,5 +509,9 @@ def report(
         "hurt": sorted(set(hurt or [])),
         "note": note[:500],
     }
+    if task_type:
+        event["task_type"] = task_type[:80]
+        if task_type_rule:
+            event["task_type_rule"] = task_type_rule[:120]
     record(event)
     return event

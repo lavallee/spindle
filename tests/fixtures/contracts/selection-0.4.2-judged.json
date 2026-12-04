@@ -1,0 +1,60 @@
+{
+ "candidates": [
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "description": "Diagnose a failing test by finding the root cause.",
+   "digest": "sha256:abababababababababababababababababababababababababababababababab",
+   "judged": 0.93,
+   "lexical": 1.0,
+   "name": "bughunt",
+   "path": "/home/user/.spindle/catalog/sources/up/bughunt",
+   "prior": 0.61,
+   "ref": "up/bughunt",
+   "requires_install": false,
+   "risks": [],
+   "score": 1.055,
+   "selected": true,
+   "source": "up",
+   "words": 412
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "description": "Diagnose a failing test by finding the root cause.",
+   "digest": "sha256:abababababababababababababababababababababababababababababababab",
+   "judged": 0.12,
+   "lexical": 0.42,
+   "name": "tdd",
+   "path": "/home/user/.spindle/catalog/sources/up/tdd",
+   "prior": 0.5,
+   "ref": "up/tdd",
+   "requires_install": false,
+   "risks": [],
+   "score": 0.42,
+   "selected": false,
+   "source": "up",
+   "words": 412
+  }
+ ],
+ "confidence": "judged",
+ "created_at": "2026-11-20T14:02:11Z",
+ "expand_note": "",
+ "expanded_queries": [
+  "systematic debugging",
+  "root cause analysis"
+ ],
+ "house_version": "0.1.13",
+ "id": "sel_0a1b2c3d4e5f",
+ "job": "job-1234",
+ "judge": "jev",
+ "judge_note": "",
+ "judge_policy": "spindle-find-jev-v1",
+ "project": {
+  "name": "example",
+  "stack": [
+   "python"
+  ]
+ },
+ "schema": "spindle.selection/v1",
+ "task_excerpt": "diagnose a flaky failing test",
+ "task_sha256": "9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+}

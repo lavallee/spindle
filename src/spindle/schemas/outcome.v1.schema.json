@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/spindle/blob/main/src/spindle/schemas/outcome.v1.schema.json",
+  "title": "spindle.outcome/v1",
+  "description": "How work that was offered skills turned out. Appended to $SPINDLE_HOME/usage.jsonl by `spindle report` (and printed by `spindle report --json`). Rows written before Spindle 0.6 carry no `schema` field and are still valid. Producers: Spindle on behalf of a runtime (a job runner, a harness hook, a person). Consumers: the usage prior, the evaluation lab, observability.",
+  "type": "object",
+  "required": [
+    "kind",
+    "selection",
+    "job",
+    "outcome",
+    "loaded",
+    "helped",
+    "hurt",
+    "note"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spindle.outcome/v1"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "kind": {
+      "const": "outcome"
+    },
+    "selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The selection id the outcome joins to, if any."
+    },
+    "job": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The runtime job id the outcome joins to, if any."
+    },
+    "outcome": {
+      "enum": [
+        "accepted",
+        "rejected",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "loaded": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Skill refs the work demonstrably read."
+    },
+    "helped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hurt": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "task_type": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The task type the runtime classified the work as (`spindle report --task-type`). Absent when unknown."
+    },
+    "task_type_rule": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "What decided the task type (`--task-type-rule`)."
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "selection": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "properties": {
+        "job": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "properties": {
+        "loaded": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "helped": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "hurt": {
+          "minItems": 1
+        }
+      }
+    }
+  ]
+}
