@@ -4,7 +4,9 @@ These modules left the open core in stage 1 of the open-core split (decision
 D9.1). Each existed, unchanged since the commit in the "last changed" column,
 up to and including **`cd1b5a97f85c13fd203ce29f3af80becae9438b0`**
 (`cd1b5a9`), the parent of the removal. Restore from there into a private
-repository if an owner wants one back.
+repository if an owner wants one back. The restore commit is tagged
+`archive/open-core-stage1`, and a private copy (a git bundle of that tag plus
+the module files) is kept with the maintainer's private Spindle archive.
 [archive-inventory.md](archive-inventory.md) has the analysis that put them
 here.
 
