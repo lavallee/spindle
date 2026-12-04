@@ -50,12 +50,26 @@ def _task(args) -> str:
 
 
 def cmd_house_init(args) -> int:
+    from . import starter
+
+    root = Path(args.path).expanduser()
+    written: list[Path] = []
+    if not (root / "house.toml").is_file():
+        empty = not root.exists() or (root.is_dir() and not any(root.iterdir()))
+        if not (empty or args.new):
+            return _fail(house_mod.HouseError(
+                f"{root} has no house.toml; pass --new to start a house there"))
+        written, _kept = starter.scaffold(root)
     try:
-        config = house_mod.init(args.path)
+        config = house_mod.init(root)
         house = house_mod.load()
     except house_mod.HouseError as exc:
         return _fail(exc)
+    for path in written:
+        print(f"created {path}")
     print(f"house v{house.version} at {house.root} (recorded in {config})")
+    if written:
+        print("next: spindle house setup --dry-run, then spindle catalog sync")
     return 0
 
 
@@ -475,8 +489,13 @@ def _task_arguments(parser) -> None:
 def register(sub) -> None:
     sp = sub.add_parser("house", help="house rules, kernel skills, project patterns")
     hs = sp.add_subparsers(dest="house_cmd", required=True)
-    h = hs.add_parser("init", help="point this machine at a house directory")
+    h = hs.add_parser(
+        "init", help="point this machine at a house directory (an empty or new "
+                     "path gets a starter house)")
     h.add_argument("path")
+    h.add_argument("--new", action="store_true",
+                   help="write a starter house into a non-empty directory "
+                        "(existing files are kept)")
     h.set_defaults(func=cmd_house_init)
     h = hs.add_parser("setup", help="install rules and skills (machine, or --repo)")
     h.add_argument("--harness", action="append", choices=house_mod.HARNESSES)

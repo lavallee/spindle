@@ -37,7 +37,10 @@ rules = "patterns/data-publication.md"
 skills = ["chart-review", "publish-gate"]
 ```
 
-Point a machine at the house once, then install:
+Point a machine at the house once, then install. On a new or empty path,
+`house init` first writes a starter house (rules, an empty kernel, and a catalog
+with one local example skill); `--new` does that in a non-empty directory
+without overwriting anything:
 
 ```bash
 spindle house init ~/src/my-skills/house

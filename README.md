@@ -66,7 +66,7 @@ house/
 ```
 
 ```bash
-spindle house init ~/src/my-skills/house
+spindle house init ~/src/my-skills/house   # a new or empty path gets a starter house
 spindle house setup --dry-run
 spindle house setup            # Claude Code, Codex, Hermes, Pi and omp, as found
 spindle house status

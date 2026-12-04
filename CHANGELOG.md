@@ -7,6 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- `spindle house init PATH` on a new or empty path writes a starter house
+  (house.toml, RULES.md, an empty kernel, and a catalog with one local example
+  skill) and registers it; `--new` starts one in a non-empty directory. Nothing
+  is overwritten.
+- `scripts/ci-composition.sh`, run in CI: a fresh venv and empty HOME with no
+  keys install Spindle, create a house, add a public skill at a pinned commit,
+  brief, find, use, report and print the blend.
+
 - The selector, control plane and lab are separately runnable:
   `spindle-select`, `spindle-ctl` and `spindle-lab` each offer only their own
   commands (`spindle` keeps all of them). The selector no longer imports the
