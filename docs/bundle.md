@@ -1450,12 +1450,9 @@ Spindle is open-core: the compose-render-materialize-evaluate machinery and the 
 | --- | --- | --- |
 | State root | `SPINDLE_HOME` | `~/.spindle` |
 | Active distribution | `SPINDLE_ACTIVE_DIST_NAME` / `_DIR` | the activated dist |
-| Task sink | `SPINDLE_TASK_QUEUE` / `SPINDLE_TASK_URL` | local JSONL queue |
-| Gate sink | `SPINDLE_GATE_QUEUE` | local JSONL queue |
-| Scout runner | `SPINDLE_SCOUT_COMMAND` | illustrative default |
 | LLM render / propose | `ANTHROPIC_API_KEY` | absent → those steps skip, not fail |
 
-Around the core sits an *optional* learning & marketplace layer — `scout`, `peers`, `verdict`, `roster`, `broker`, `gate`, `ingest`, `fleet`. Treat it as a set of extension seams: discovery passes, a judgment store, a marketplace facade, decision-gate and task queues, and cross-machine ledger sync. The public base wires the contracts and offline defaults; the live providers are yours to supply.
+Around the core sits an *optional* learning & marketplace layer — `peers`, `verdict` and `roster`. Treat it as a set of extension seams: a peer registry, a judgment store, and a list of upstream sources. The work-routing commands that used to sit here (`scout`, `gate`, `ingest`, `fleet`) and the `broker` marketplace facade were archived out of the open core; see `docs/archived.md`.
 
 **honest status:** The learning/marketplace modules are intentionally skeletal — contracts and reference stubs, not finished infrastructure. Build the adapters your organization needs against them.
 
@@ -1475,8 +1472,7 @@ The command surface, grouped by what it touches:
 | Doctrine | `doctrine show · validate` |
 | Evaluate / tune | `eval validate · run · show · matrix · distill` · `optimize` · `rate` |
 | Adapter / policy | `adapter matrix · certify · verify` · `policy show · check` |
-| Learn / market | `peers` · `verdict` · `roster` · `broker` · `acquisitions` · `scout` |
-| Infra sinks | `ingest` · `gate file · from-result` · `fleet status · sync` |
+| Learn / market | `peers` · `verdict` · `roster` |
 | Custody | `state show · rebuild · export · import · recover · gc` · `migrate plan · apply` |
 
 Run any command with `--help` for its flags, or read the bundle for the whole story in one file.

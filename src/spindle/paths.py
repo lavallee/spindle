@@ -30,11 +30,6 @@ def state_file() -> Path:
     return spindle_home() / "state.json"
 
 
-def fleet_repo() -> Path:
-    """Local clone of the shared git repo that aggregates per-machine event logs."""
-    return _env_path("SPINDLE_FLEET_REPO", spindle_home() / "fleet")
-
-
 def claude_skills_dir() -> Path:
     """User's Claude Code skills directory; what `spindle install` symlinks into."""
     return Path(
@@ -284,15 +279,5 @@ def chippability_ledger_path() -> Path:
 
 
 def candidates_dir() -> Path:
-    """Draft candidate verdicts waiting for human review (output of scout cron pass)."""
+    """Draft candidate verdicts waiting for human review (written by a peer review pass)."""
     return spindle_home() / "verdicts" / "_candidates"
-
-
-def task_queue_file() -> Path:
-    """Reference task-sink queue used when no external task service is configured."""
-    return _env_path("SPINDLE_TASK_QUEUE", spindle_home() / "tasks.jsonl")
-
-
-def gate_queue_file() -> Path:
-    """Reference decision-gate queue used when no external gate service is configured."""
-    return _env_path("SPINDLE_GATE_QUEUE", spindle_home() / "gates.jsonl")

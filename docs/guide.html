@@ -453,21 +453,18 @@ tier = "frontier"</code></pre>
     <tbody>
       <tr><td>State root</td><td><code>SPINDLE_HOME</code></td><td><code>~/.spindle</code></td></tr>
       <tr><td>Active distribution</td><td><code>SPINDLE_ACTIVE_DIST_NAME</code> / <code>_DIR</code></td><td>the activated dist</td></tr>
-      <tr><td>Task sink</td><td><code>SPINDLE_TASK_QUEUE</code> / <code>SPINDLE_TASK_URL</code></td><td>local JSONL queue</td></tr>
-      <tr><td>Gate sink</td><td><code>SPINDLE_GATE_QUEUE</code></td><td>local JSONL queue</td></tr>
-      <tr><td>Scout runner</td><td><code>SPINDLE_SCOUT_COMMAND</code></td><td>illustrative default</td></tr>
       <tr><td>LLM render / propose</td><td><code>ANTHROPIC_API_KEY</code></td><td>absent → those steps skip, not fail</td></tr>
     </tbody>
   </table>
 
   <div class="article-mrow">
     <p>Around the core sits an <em>optional</em> learning &amp; marketplace layer —
-    <code>scout</code>, <code>peers</code>, <code>verdict</code>,
-    <code>roster</code>, <code>broker</code>, <code>gate</code>,
-    <code>ingest</code>, <code>fleet</code>. Treat it as a set of extension seams:
-    discovery passes, a judgment store, a marketplace facade, decision-gate and
-    task queues, and cross-machine ledger sync. The public base wires the contracts
-    and offline defaults; the live providers are yours to supply.</p>
+    <code>peers</code>, <code>verdict</code> and <code>roster</code>. Treat it as a
+    set of extension seams: a peer registry, a judgment store, and a list of
+    upstream sources. The work-routing commands that used to sit here
+    (<code>scout</code>, <code>gate</code>, <code>ingest</code>, <code>fleet</code>)
+    and the <code>broker</code> marketplace facade were archived out of the open
+    core; see <code>docs/archived.md</code>.</p>
     <aside class="article-marginnote article-marginnote--source">
       <span class="term">honest status</span>
       The learning/marketplace modules are intentionally skeletal — contracts and
@@ -492,8 +489,7 @@ tier = "frontier"</code></pre>
       <tr><td>Doctrine</td><td><code>doctrine show · validate</code></td></tr>
       <tr><td>Evaluate / tune</td><td><code>eval validate · run · show · matrix · distill</code> · <code>optimize</code> · <code>rate</code></td></tr>
       <tr><td>Adapter / policy</td><td><code>adapter matrix · certify · verify</code> · <code>policy show · check</code></td></tr>
-      <tr><td>Learn / market</td><td><code>peers</code> · <code>verdict</code> · <code>roster</code> · <code>broker</code> · <code>acquisitions</code> · <code>scout</code></td></tr>
-      <tr><td>Infra sinks</td><td><code>ingest</code> · <code>gate file · from-result</code> · <code>fleet status · sync</code></td></tr>
+      <tr><td>Learn / market</td><td><code>peers</code> · <code>verdict</code> · <code>roster</code></td></tr>
       <tr><td>Custody</td><td><code>state show · rebuild · export · import · recover · gc</code> · <code>migrate plan · apply</code></td></tr>
     </tbody>
   </table>

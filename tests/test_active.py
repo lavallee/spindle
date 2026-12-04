@@ -229,21 +229,3 @@ def test_verdicts_uses_active_source_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(active_mod, "source_dir", lambda: tmp_path)
     verdicts_mod.write("chk", source="peer-x")
     assert (tmp_path / "verdicts" / "chk.md").exists()
-
-
-def test_scout_jobs_use_active_source_dir(tmp_path, monkeypatch):
-    """emit_scout_jobs() reads scout-pass.md from active.source_dir() / scout."""
-    import spindle.scout as scout_mod
-    import spindle.peers as peers_mod
-
-    scout_d = tmp_path / "scout"
-    scout_d.mkdir()
-    (scout_d / "scout-pass.md").write_text("# scout\n")
-
-    monkeypatch.setattr(active_mod, "source_dir", lambda: tmp_path)
-    monkeypatch.setattr(peers_mod, "list_peers", lambda: [
-        {"slug": "tpeer", "url": "https://example.com", "last_seen": "2026-01-01"},
-    ])
-    cmds = scout_mod.emit_scout_jobs()
-    assert len(cmds) == 1
-    assert "tpeer" in cmds[0]
