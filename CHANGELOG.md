@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
 - `spindle receipts` (`spindle-lab receipts`): runtime receipts as a join, not
   new hooks. It reads a job runner's records (`origin.task_type`,
   `origin.composition`, `origin.skills`, status and attempt accounting) with
