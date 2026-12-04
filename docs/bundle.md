@@ -1138,6 +1138,7 @@ Set up a house and a catalog first; that covers most days. When a skill has to b
 ```text
 # the CLI, pinned to a release
 $ uv tool install "git+https://github.com/lavallee/spindle@v0.5.0"
+# new to this? `spindle house init ~/my-house` writes a starter house
 # a dedicated clone of the repository that holds your house
 $ git clone https://github.com/you/my-skills ~/.local/share/spindle/house
 $ spindle house init ~/.local/share/spindle/house/house

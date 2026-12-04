@@ -22,3 +22,7 @@ jobs:
         run: uv sync --extra dev --frozen
       - name: Run tests
         run: uv run --extra dev pytest -q
+      - name: Clean-machine keyless composition
+        run: bash scripts/ci-composition.sh
+        env:
+          PYTHON_VERSION: ${{ matrix.python-version }}
