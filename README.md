@@ -191,6 +191,8 @@ bound for Hermes from different repositories share that namespace.
   house](https://lavallee.github.io/spindle/house.html), [the
   catalog](https://lavallee.github.io/spindle/catalog.html), and the
   [guide](https://lavallee.github.io/spindle/guide.html).
+- [Three tools in one package](docs/tools.md): `spindle-select`, `spindle-ctl`,
+  `spindle-lab`, who mutates a harness, and the failure policy per seam.
 - [The house, the catalog, and sourcing on demand](docs/house-and-sourcing.md):
   the full reference. [Published records](docs/contracts.md): the schemas, the
   blend manifest, and the failure policy per seam.

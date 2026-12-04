@@ -206,7 +206,7 @@ def preflight_candidate(
     if not licenses:
         warnings.append("no license artifact was discovered")
 
-    risk_findings = _static_risk_findings(candidate.skill_path)
+    risk_findings = static_risk_findings(candidate.skill_path)
     required: set[str] = set()
     executable = tuple(
         sorted(
@@ -339,7 +339,7 @@ def _discover_licenses(root: Path) -> tuple[dict[str, str], ...]:
     return tuple(found[key] for key in sorted(found))
 
 
-def _static_risk_findings(root: Path) -> tuple[dict[str, str], ...]:
+def static_risk_findings(root: Path) -> tuple[dict[str, str], ...]:
     findings: set[tuple[str, str, str]] = set()
     for candidate in sorted(root.rglob("*")):
         if (
@@ -429,3 +429,6 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+_static_risk_findings = static_risk_findings  # pre-0.6 private name

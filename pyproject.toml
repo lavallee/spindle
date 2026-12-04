@@ -43,6 +43,9 @@ spindle-sample = { path = "examples/spindle-sample/distributions/spindle-sample"
 
 [project.scripts]
 spindle = "spindle.cli:main"
+spindle-select = "spindle.tools:select_main"
+spindle-ctl = "spindle.tools:ctl_main"
+spindle-lab = "spindle.tools:lab_main"
 
 [build-system]
 requires = ["hatchling"]

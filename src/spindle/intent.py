@@ -16,7 +16,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import packages, skills
 from .lifecycle import LifecycleError, PackageRevision, content_id
 
 INTENT_CARD_SCHEMA = "spindle.intent-card/v1"
@@ -62,6 +61,10 @@ class IntentCard:
 
 def resolve_local_candidate(reference: str) -> LocalCandidate:
     """Resolve a path, installed skill, or installed package to exact local bytes."""
+    # Installed-package lookups belong to the control plane; import them only
+    # here so the selector (catalog -> sources -> intent) does not load them.
+    from . import packages, skills
+
 
     raw_ref, requested_skill = _split_reference(reference)
     candidate_path = Path(raw_ref).expanduser()
