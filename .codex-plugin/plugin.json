@@ -1,6 +1,6 @@
 {
   "name": "spindle",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Inspect, try, compose, verify, and maintain agent skills with exact custody and evidence.",
   "author": {
     "name": "Marc Lavallee",
