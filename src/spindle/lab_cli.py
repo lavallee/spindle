@@ -86,6 +86,8 @@ def cmd_promotions(args) -> int:
     for record in records:
         print(f"{record.get('recorded_at')}  {record.get('status'):<17} "
               f"{record.get('promotion_id')}")
+        if record.get("evidence"):
+            print(f"    evidence: {record['evidence']}")
         if record.get("status") == "promoted":
             print(f"    revert: {record.get('revert')}")
     return 0

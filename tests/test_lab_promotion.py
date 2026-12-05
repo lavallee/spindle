@@ -20,8 +20,11 @@ import json, os
 from pathlib import Path
 fixture = json.loads(Path(os.environ["SPINDLE_EVAL_FIXTURE"]).read_text())
 arm = os.environ["SPINDLE_EVAL_ARM"]
+score = fixture[arm]
+if isinstance(score, list):
+    score = score[int(os.environ["SPINDLE_EVAL_REPEAT"]) - 1]
 Path(os.environ["SPINDLE_EVAL_RESULT_PATH"]).write_text(json.dumps({
-    "score": fixture[arm], "skill_invoked": arm == "variant",
+    "score": score, "skill_invoked": arm == "variant",
     "evidence": {"grader": "fixture-literal"},
 }))
 '''
@@ -43,15 +46,15 @@ def _isolate(tmp_path, monkeypatch, *, house_rules: str | None = None):
         monkeypatch.setenv("SPINDLE_HOUSE_DIR", str(house))
 
 
-def _eval(root: Path, name: str, skill_md: Path, cases: dict[str, tuple[str, float, float]]
-          ) -> Path:
+def _eval(root: Path, name: str, skill_md: Path, cases: dict[str, tuple[str, float, float]],
+          extra: tuple[str, ...] = ()) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     (root / "runner.py").write_text(RUNNER, "utf-8")
     lines = [
         "schema_version = 1", f'id = "{name}"', 'skill = "review"',
         f'skill_path = "{skill_md}"', f'runner = ["{sys.executable}", "runner.py"]',
         "timeout_seconds = 20", "seed = 7", "min_held_out_cases = 1",
-        'receipt_dir = "receipts"', "",
+        'receipt_dir = "receipts"', *extra, "",
     ]
     for case_id, (split, baseline, variant) in cases.items():
         fixture = root / f"{case_id}.json"
@@ -64,7 +67,8 @@ def _eval(root: Path, name: str, skill_md: Path, cases: dict[str, tuple[str, flo
 
 
 def _candidate(tmp_path: Path, *, held_variant: float = 0.9, regression: dict | None = None,
-               house_rules: list[str] | None = None) -> Path:
+               house_rules: list[str] | None = None, eval_extra: tuple[str, ...] = (),
+               held: tuple | None = None) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir(exist_ok=True)
     (repo / ".git").mkdir(exist_ok=True)
@@ -73,12 +77,13 @@ def _candidate(tmp_path: Path, *, held_variant: float = 0.9, regression: dict | 
     (skill / "SKILL.md").write_text(
         "---\nname: review\ndescription: Review migrations.\n---\n\nCheck rollback.\n", "utf-8")
     evaluation = _eval(tmp_path / "evals", "review-held", skill / "SKILL.md", {
-        "dev-1": ("development", 0.5, 0.6), "held-1": ("held_out", 0.4, held_variant),
-    })
+        "dev-1": ("development", 0.5, 0.6),
+        "held-1": held or ("held_out", 0.4, held_variant),
+    }, eval_extra)
     extra = ""
     if regression is not None:
         reg = _eval(tmp_path / "regression", "review-regression", skill / "SKILL.md",
-                    regression)
+                    regression, eval_extra)
         extra += f'regression = "{reg}"\n'
     if house_rules is not None:
         extra += f"house_rules = {json.dumps(house_rules)}\n"
@@ -191,6 +196,88 @@ def test_max_regression_tolerates_a_small_drop(tmp_path, monkeypatch, capsys):
         stream.write("max_regression = 0.05\n")
     assert main(["lab", "promote", str(candidate), "--json"]) == 0
     assert _record(capsys)["record"]["status"] == "promoted"
+
+
+LOWER_BOUND = ("repeats = 4", 'decision = "lower-bound"')
+# Mean drop of 0.2 on development, but the per-repeat deltas swing +0.4/-0.8:
+# not credibly worse, so a lower-bound regression check keeps the promotion.
+NOISY_DROP = ("development", [0.2, 0.9, 0.2, 0.9], [0.6, 0.1, 0.6, 0.1])
+# A steady drop of about 0.5: credibly worse under either rule.
+STEADY_DROP = ("development", [0.8, 0.8, 0.8, 0.8], [0.3, 0.32, 0.28, 0.3])
+CLEAR_HELD = ("held_out", [0.4, 0.4, 0.4, 0.4], [0.9, 0.88, 0.92, 0.9])
+
+
+def test_lower_bound_promotion_keeps_a_noisy_regression(tmp_path, monkeypatch, capsys):
+    _isolate(tmp_path, monkeypatch)
+    candidate = _candidate(tmp_path, held=CLEAR_HELD, eval_extra=LOWER_BOUND, regression={
+        "other-task": NOISY_DROP, "held-1": CLEAR_HELD})
+    assert main(["lab", "promote", str(candidate), "--json"]) == 0
+    record = _record(capsys)["record"]
+    assert record["status"] == "promoted"
+    assert record["decision"]["reasons"] == ["held-out-lower-bound-improvement"]
+    assert record["evaluation"]["decision"] == "lower-bound"
+    assert record["evaluation"]["paired_observations"] == 4
+    assert record["evaluation"]["observed_lower_bound"] > 0.4
+    assert "n=4, 95% lower bound +0.4" in record["evidence"]
+    assert "decision lower-bound" in record["evidence"]
+    assert record["regression"]["passed"] is True
+    assert record["regression"]["decision"] == "lower-bound"
+    development = record["regression"]["summaries"]["development"]
+    assert development["delta"] == pytest.approx(-0.2)
+    assert development["one_sided_95_upper_bound"] > 0
+    assert_valid("promotion-record", record)
+    assert main(["lab", "promotions"]) == 0
+    assert "evidence: held-out delta +0.500 [n=4, 95% lower bound" in capsys.readouterr().out
+
+
+def test_lower_bound_promotion_rolls_back_a_credible_regression(tmp_path, monkeypatch, capsys):
+    _isolate(tmp_path, monkeypatch)
+    candidate = _candidate(tmp_path, held=CLEAR_HELD, eval_extra=LOWER_BOUND, regression={
+        "other-task": STEADY_DROP, "held-1": CLEAR_HELD})
+    assert main(["lab", "promote", str(candidate), "--json"]) == 4
+    record = _record(capsys)["record"]
+    assert record["status"] == "rolled-back"
+    assert any("development: variant credibly below incumbent" in reason
+               and "95% upper bound" in reason
+               for reason in record["regression"]["reasons"]), record["regression"]
+    assert_valid("promotion-record", record)
+
+
+def _summary(delta, upper=None, n=1):
+    return {"runs": 2 * n, "errors": 0, "delta": delta, "paired_observations": n,
+            "one_sided_95_upper_bound": upper}
+
+
+@pytest.mark.parametrize("decision", [None, "mean"])
+def test_regression_verdict_mean_rule_flags_any_mean_drop(decision):
+    receipt = {"promotion": {"decision": decision} if decision else {},
+               "summaries": {"development": _summary(-0.2, upper=0.1, n=4)}}
+    verdict = promotion.regression_verdict(receipt, 0.05)
+    assert verdict["passed"] is False
+    assert verdict["reasons"] == ["development: variant below incumbent by 0.200"]
+
+
+def test_regression_verdict_lower_bound_flags_only_a_credible_drop():
+    noisy = {"promotion": {"decision": "lower-bound"},
+             "summaries": {"development": _summary(-0.2, upper=0.1, n=4)}}
+    assert promotion.regression_verdict(noisy, 0.05) == {"passed": True, "reasons": []}
+    credible = {"promotion": {"decision": "lower-bound"},
+                "summaries": {"development": _summary(-0.2, upper=-0.1, n=4)}}
+    verdict = promotion.regression_verdict(credible, 0.05)
+    assert verdict["passed"] is False
+    assert verdict["reasons"] == [
+        "development: variant credibly below incumbent (mean delta -0.200, "
+        "95% upper bound -0.100 < -0.050, n=4)"]
+    # within max_regression: the upper bound must clear -max_regression
+    assert promotion.regression_verdict(credible, 0.15)["passed"] is True
+
+
+def test_regression_verdict_lower_bound_without_a_bound_uses_the_mean_rule():
+    receipt = {"promotion": {"decision": "lower-bound"},
+               "summaries": {"development": _summary(-0.2, upper=None, n=1)}}
+    verdict = promotion.regression_verdict(receipt, 0.05)
+    assert verdict["passed"] is False
+    assert "fewer than 2 pairs: mean rule" in verdict["reasons"][0]
 
 
 RULES = '''schema = "spindle-house.rules/v1"

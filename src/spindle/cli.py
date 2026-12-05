@@ -3796,6 +3796,7 @@ def cmd_eval_run(args) -> int:
                 f"{name}: cases={summary['cases']} errors={summary['errors']} "
                 f"baseline={summary['mean_score']['baseline']} "
                 f"variant={summary['mean_score']['variant']} delta={summary['delta']}"
+                f"{_paired_text(summary)}"
             )
     promotion = receipt["promotion"]
     status = "eligible" if promotion["eligible"] else "blocked"
@@ -3805,6 +3806,18 @@ def cmd_eval_run(args) -> int:
         print(f"  required gate failed: {failure['case_id']}/{failure['gate']}")
     print(f"receipt: {output}")
     return 0 if not any(run["status"] == "error" for run in receipt["runs"]) else 2
+
+
+def _paired_text(summary: dict) -> str:
+    """` n=4 lb95=+0.123 ub95=+0.456` when the receipt carries paired statistics."""
+    if summary.get("paired_observations") is None:
+        return ""
+    text = f" n={summary['paired_observations']}"
+    for key, label in (("one_sided_95_lower_bound", "lb95"),
+                       ("one_sided_95_upper_bound", "ub95")):
+        if isinstance(summary.get(key), (int, float)):
+            text += f" {label}={summary[key]:+.3f}"
+    return text
 
 
 def cmd_eval_show(args) -> int:
@@ -3825,10 +3838,11 @@ def cmd_eval_show(args) -> int:
         if summary.get("runs"):
             print(
                 f"{name:<11} cases={summary['cases']} errors={summary['errors']} "
-                f"delta={summary['delta']}"
+                f"delta={summary['delta']}{_paired_text(summary)}"
             )
     promotion = receipt.get("promotion", {})
-    print(f"promotion:  {'eligible' if promotion.get('eligible') else 'blocked'}")
+    decision = f" (decision {promotion['decision']})" if promotion.get("decision") else ""
+    print(f"promotion:  {'eligible' if promotion.get('eligible') else 'blocked'}{decision}")
     for reason in promotion.get("reasons", []):
         print(f"  - {reason}")
     for failure in promotion.get("failed_variant_gates", []):

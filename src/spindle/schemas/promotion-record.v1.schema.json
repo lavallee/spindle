@@ -280,6 +280,25 @@
             },
             "skill_sha256": {
               "type": "string"
+            },
+            "decision": {
+              "enum": [
+                "mean",
+                "lower-bound",
+                null
+              ]
+            },
+            "observed_lower_bound": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "paired_observations": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         }
@@ -440,6 +459,12 @@
             },
             "summaries": {
               "type": "object"
+            },
+            "decision": {
+              "enum": [
+                "mean",
+                "lower-bound"
+              ]
             }
           }
         }
