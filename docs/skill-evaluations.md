@@ -162,9 +162,17 @@ Each split summary in the receipt pairs variant with baseline by
 `(case_id, repeat)`. It reports `paired_observations`, `paired_mean_delta`,
 `standard_error` (null when n < 2), and `one_sided_95_lower_bound` /
 `one_sided_95_upper_bound` (paired mean ± 1.645 × SE, null without a standard
-error). `delta` is still the difference of the arm means. The `promotion` block
-records `decision`, `paired_observations`, `standard_error` and
-`observed_lower_bound` for the held-out split. These values are recorded under
+error). Repeats of one case share its difficulty, so they are not independent.
+With at least 5 cases, `standard_error` is clustered by case
+(`standard_error_basis = "case"`, CR1). With equal repeats per case it is the
+standard deviation of the per-case mean deltas over √cases. Below 5 cases it
+treats pairs as independent (`"pair"`), which is optimistic when repeats > 1.
+`clusters` counts the cases, `pair_standard_error` keeps the independent value
+for comparison, and `within_case_baseline_sd` is the pooled within-case
+standard deviation of baseline scores across repeats. `delta` is still the
+difference of the arm means. The `promotion` block
+records `decision`, `paired_observations`, `standard_error`,
+`standard_error_basis`, `clusters` and `observed_lower_bound` for the held-out split. These values are recorded under
 either decision rule.
 
 One sample per case is rarely enough to rank two arms that run on a model. In
@@ -173,6 +181,13 @@ and receipts), the baseline arm alone ranged from 0.625 to 0.875 on development
 and from 0.6 to 0.9 on held-out. Every observed delta (+0.2, +0.3, −0.125) was
 inside that range. For a model-graded skill, set `repeats` to 3 or more and use
 `decision = "lower-bound"`.
+
+The independent-pairs bound promoted on noise in Bram's first repeated run
+(bram `b979e05`, `evals/blends/design-tier-triage/noise.py`). Ten held-out
+cases with three repeats each gave a bound of +0.008 with pairs treated as
+independent. Clustered by case it was −0.017, and a rerun minutes later gave
+−0.092. All of the gain came from two cases. Prefer more cases to more repeats:
+with clustering, n is the number of cases.
 
 The held-out mean is a necessary gate, not a complete adoption decision. Review
 case-level regressions, costs, latency, and human correction time before binding.

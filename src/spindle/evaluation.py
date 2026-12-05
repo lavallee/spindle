@@ -27,6 +27,9 @@ VALID_ARMS = ("baseline", "variant")
 VALID_DECISIONS = ("mean", "lower-bound")
 # One-sided 95% normal quantile, as in minimalism's non-inferiority gate.
 ONE_SIDED_95_Z = 1.645
+# With at least this many cases, a split's standard error is clustered by case:
+# repeats of one case share its difficulty, so they are not independent pairs.
+CLUSTER_MIN_CASES = 5
 VALID_MANIFEST_KEYS = {
     "schema_version",
     "id",
@@ -497,6 +500,17 @@ def _paired_statistics(runs: Iterable[dict[str, Any]]) -> dict[str, Any]:
     Only pairs where both arms ran ok count. The bounds are the one-sided 95%
     normal bounds (mean +/- 1.645 * SE); with fewer than two pairs there is no
     standard error, so SE and both bounds are null.
+
+    Repeats of one case are correlated, so with at least ``CLUSTER_MIN_CASES``
+    cases the standard error is clustered by case (CR1: the case sums of the
+    centred deltas, scaled by G / (G - 1)). With equal repeats per case this is
+    the standard deviation of the per-case mean deltas over sqrt(cases). With
+    one repeat per case it equals the pair standard error. Below that many cases
+    the pair standard error is used, and ``standard_error_basis`` says which.
+    ``pair_standard_error`` is always the pair (independent) value, for
+    comparison. ``within_case_baseline_sd`` is the pooled within-case standard
+    deviation of baseline scores across repeats: the run-to-run noise of the
+    incumbent arm, null without a case that has two baseline runs.
     """
     scores: dict[tuple[str, int], dict[str, float]] = {}
     for run in runs:
@@ -504,25 +518,46 @@ def _paired_statistics(runs: Iterable[dict[str, Any]]) -> dict[str, Any]:
             continue
         key = (str(run.get("case_id")), int(run.get("repeat", 1)))
         scores.setdefault(key, {})[run["arm"]] = float(run["result"]["score"])
-    deltas = [
-        pair["variant"] - pair["baseline"]
-        for _key, pair in sorted(scores.items())
-        if "variant" in pair and "baseline" in pair
-    ]
+    by_case: dict[str, list[float]] = {}
+    baseline_by_case: dict[str, list[float]] = {}
+    for (case_id, _repeat), pair in sorted(scores.items()):
+        if "baseline" in pair:
+            baseline_by_case.setdefault(case_id, []).append(pair["baseline"])
+        if "variant" in pair and "baseline" in pair:
+            by_case.setdefault(case_id, []).append(pair["variant"] - pair["baseline"])
+    deltas = [delta for case_deltas in by_case.values() for delta in case_deltas]
     mean = statistics.fmean(deltas) if deltas else None
-    standard_error = (
+    pair_standard_error = (
         statistics.stdev(deltas) / math.sqrt(len(deltas)) if len(deltas) > 1 else None
     )
+    clusters = len(by_case)
+    if mean is not None and clusters >= CLUSTER_MIN_CASES:
+        basis = "case"
+        sums = [sum(delta - mean for delta in case_deltas) for case_deltas in by_case.values()]
+        variance = clusters / (clusters - 1) * sum(total**2 for total in sums) / len(deltas) ** 2
+        standard_error: float | None = math.sqrt(variance)
+    else:
+        basis = "pair"
+        standard_error = pair_standard_error
     lower = upper = None
     if mean is not None and standard_error is not None:
         lower = mean - ONE_SIDED_95_Z * standard_error
         upper = mean + ONE_SIDED_95_Z * standard_error
+    variances = [
+        statistics.pvariance(values) for values in baseline_by_case.values() if len(values) > 1
+    ]
     return {
         "paired_observations": len(deltas),
         "paired_mean_delta": mean,
+        "clusters": clusters,
+        "standard_error_basis": basis,
         "standard_error": standard_error,
+        "pair_standard_error": pair_standard_error,
         "one_sided_95_lower_bound": lower,
         "one_sided_95_upper_bound": upper,
+        "within_case_baseline_sd": (
+            math.sqrt(statistics.fmean(variances)) if variances else None
+        ),
     }
 
 
@@ -571,6 +606,8 @@ def _promotion(manifest: EvalManifest, runs: list[dict[str, Any]]) -> dict[str, 
         "decision": manifest.decision,
         "paired_observations": summary["paired_observations"],
         "standard_error": summary["standard_error"],
+        "standard_error_basis": summary["standard_error_basis"],
+        "clusters": summary["clusters"],
         "observed_lower_bound": lower_bound,
     }
     if manifest.required_variant_gates:

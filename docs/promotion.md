@@ -85,8 +85,14 @@ For a model-graded candidate:
 
 - set `repeats = 3` or more and `decision = "lower-bound"` in both the eval and
   the regression manifests;
-- set `max_regression` from measured baseline noise rather than leaving it at
-  0. Run the baseline alone a few times and use the spread of its split means.
+- under the lower-bound decision the bound already carries the noise, and the
+  standard error is clustered by case once a split has 5 or more cases. With
+  `max_regression = 0`, a split rolls back only when the variant is credibly
+  worse.
+- under the mean rule, set `max_regression` from measured baseline noise rather
+  than leaving it at 0. Each regression receipt's split summary records
+  `within_case_baseline_sd`, the incumbent's run-to-run spread per case. The
+  spread of a split mean over k cases is about that value divided by √k.
 
 Existing manifests keep the mean rule until they opt in.
 

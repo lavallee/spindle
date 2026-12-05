@@ -365,3 +365,11 @@ def test_spindle_lab_accepts_lab_subcommands_without_the_lab_word(capsys):
         tools.lab_main(["promote", "--help"])
     assert exc.value.code == 0
     assert "lab promote" in capsys.readouterr().out
+
+
+def test_regression_verdict_names_a_case_clustered_bound():
+    summary = dict(_summary(-0.2, upper=-0.1, n=18), standard_error_basis="case", clusters=6)
+    receipt = {"promotion": {"decision": "lower-bound"}, "summaries": {"development": summary}}
+    assert promotion.regression_verdict(receipt, 0.05)["reasons"] == [
+        "development: variant credibly below incumbent (mean delta -0.200, "
+        "95% upper bound -0.100 < -0.050, n=18, clustered by case over 6)"]

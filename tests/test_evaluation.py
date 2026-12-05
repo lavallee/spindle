@@ -207,6 +207,8 @@ def test_run_evaluation_pairs_arms_and_allows_held_out_promotion(tmp_path: Path)
         "decision": "mean",
         "paired_observations": 1,
         "standard_error": None,
+        "standard_error_basis": "pair",
+        "clusters": 1,
         "observed_lower_bound": None,
     }
     assert receipt["required_variant_gates"] == []
@@ -251,6 +253,8 @@ def test_failed_required_gate_blocks_high_scoring_held_out_variant(
         "decision": "mean",
         "paired_observations": 1,
         "standard_error": None,
+        "standard_error_basis": "pair",
+        "clusters": 1,
         "observed_lower_bound": None,
         "required_variant_gates": ["facts", "no-harm"],
         "failed_variant_gates": [{"case_id": "held-repro", "gate": "no-harm"}],
@@ -722,3 +726,93 @@ def test_eval_show_prints_paired_n_and_bounds(tmp_path: Path, capsys) -> None:
     assert "held_out    cases=1 errors=0 delta=0.19" in out
     assert "n=4 lb95=+0.187 ub95=+0.213" in out
     assert "promotion:  eligible (decision lower-bound)" in out
+
+
+def _clustered_manifest(tmp_path: Path, held: list[dict[str, object]], *, extra: str) -> Path:
+    """One held-out case per entry of ``held``, each with its per-repeat scores."""
+    manifest = _repeat_manifest(tmp_path, held[0], extra=extra)
+    text = manifest.read_text(encoding="utf-8")
+    for index, scores in enumerate(held[1:], start=2):
+        (tmp_path / f"held-{index}.json").write_text(json.dumps(scores), encoding="utf-8")
+        text += (f'\n[[cases]]\nid = "held-{index}"\nsplit = "held_out"\n'
+                 f'fixture = "held-{index}.json"\n')
+    manifest.write_text(text, encoding="utf-8")
+    return manifest
+
+
+# Two cases carry a large, steady gain; four gain nothing. Within-case deltas are
+# nearly constant, so treating the 18 pairs as independent understates the SE.
+CONCENTRATED_GAIN = [
+    {"baseline": [0.5, 0.5, 0.5], "variant": [0.9, 0.9, 0.9]},
+    {"baseline": [0.4, 0.4, 0.4], "variant": [0.8, 0.8, 0.8]},
+    *({"baseline": [0.6, 0.7, 0.6], "variant": [0.6, 0.6, 0.7]} for _ in range(4)),
+]
+
+
+def test_lower_bound_clusters_by_case_with_five_or_more_cases(tmp_path: Path) -> None:
+    import statistics
+
+    manifest = _clustered_manifest(
+        tmp_path, CONCENTRATED_GAIN, extra='repeats = 3\ndecision = "lower-bound"'
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    held = receipt["summaries"]["held_out"]
+    assert held["paired_observations"] == 18 and held["clusters"] == 6
+    assert held["standard_error_basis"] == "case"
+    case_means = [0.4, 0.4, 0.0, 0.0, 0.0, 0.0]
+    expected = statistics.stdev(case_means) / 6 ** 0.5
+    assert held["standard_error"] == pytest.approx(expected)
+    assert held["pair_standard_error"] < held["standard_error"]
+    mean = sum(case_means) / 6
+    assert held["one_sided_95_lower_bound"] == pytest.approx(mean - 1.645 * expected)
+    assert held["one_sided_95_upper_bound"] == pytest.approx(mean + 1.645 * expected)
+    # The independent-pairs bound clears zero; the clustered one does not.
+    assert mean - 1.645 * held["pair_standard_error"] > 0
+    assert held["one_sided_95_lower_bound"] < 0
+    promotion = receipt["promotion"]
+    assert promotion["eligible"] is False
+    assert promotion["reasons"] == ["no-credible-held-out-improvement"]
+    assert promotion["standard_error_basis"] == "case" and promotion["clusters"] == 6
+    # Baseline varies only in the four flat cases: pvariance of [.6, .7, .6].
+    flat = statistics.pvariance([0.6, 0.7, 0.6])
+    assert held["within_case_baseline_sd"] == pytest.approx((4 * flat / 6) ** 0.5)
+
+
+def test_unbalanced_clusters_use_cr1(tmp_path: Path) -> None:
+    from spindle.evaluation import _paired_statistics
+
+    runs = []
+    deltas = {"a": [0.2, 0.4], "b": [0.0], "c": [0.1, 0.1, 0.4], "d": [-0.1], "e": [0.3, 0.1]}
+    for case_id, values in deltas.items():
+        for repeat, delta in enumerate(values, start=1):
+            for arm, score in (("baseline", 0.5), ("variant", 0.5 + delta)):
+                runs.append({"case_id": case_id, "repeat": repeat, "arm": arm,
+                             "status": "ok", "result": {"score": score}})
+    stats = _paired_statistics(runs)
+    flat = [value for values in deltas.values() for value in values]
+    mean = sum(flat) / len(flat)
+    sums = [sum(value - mean for value in values) for values in deltas.values()]
+    expected = (5 / 4 * sum(total**2 for total in sums) / len(flat) ** 2) ** 0.5
+    assert stats["standard_error_basis"] == "case"
+    assert stats["standard_error"] == pytest.approx(expected)
+    assert stats["within_case_baseline_sd"] == 0.0
+
+
+def test_fewer_than_five_cases_keep_the_pair_standard_error(tmp_path: Path) -> None:
+    manifest = _clustered_manifest(
+        tmp_path, CONCENTRATED_GAIN[:4], extra='repeats = 3\ndecision = "lower-bound"'
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    held = receipt["summaries"]["held_out"]
+    assert held["clusters"] == 4 and held["standard_error_basis"] == "pair"
+    assert held["standard_error"] == pytest.approx(held["pair_standard_error"])
+
+
+def test_one_repeat_per_case_clusters_to_the_pair_value(tmp_path: Path) -> None:
+    held = [{"baseline": 0.5, "variant": 0.5 + step / 10} for step in range(6)]
+    manifest = _clustered_manifest(tmp_path, held, extra='decision = "lower-bound"')
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    summary = receipt["summaries"]["held_out"]
+    assert summary["standard_error_basis"] == "case"
+    assert summary["standard_error"] == pytest.approx(summary["pair_standard_error"])
+    assert summary["within_case_baseline_sd"] is None
