@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-04
+
 - Eval manifests take an optional `repeats` (default 1). Every (case, arm) runs
   that many times, each run records its `repeat`, and the runner gets
   `SPINDLE_EVAL_REPEAT`. A manifest without `repeats` runs the same schedule
