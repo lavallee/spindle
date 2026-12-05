@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- `spindle lab freshness --max-age-days 0` now flags every evaluated crutch;
+  0 was treated as "use each crutch's default". A never-evaluated crutch reads
+  "never evaluated" rather than "evaluated never ago".
+
 ## [0.8.0] - 2026-12-04
 
 - `spindle lab promote CANDIDATE.toml` (also `spindle-lab promote`): automated
