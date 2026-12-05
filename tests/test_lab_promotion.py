@@ -140,9 +140,10 @@ def test_promote_passes_leases_and_records_a_revertable_promotion(tmp_path, monk
     assert [item["promotion_id"] for item in _record(capsys)] == [record["promotion_id"]]
 
     assert main(["lab", "revert", record["promotion_id"], "--reason", "second read",
-                 "--json"]) == 0
+                 "--actor", "bram", "--json"]) == 0
     reverted = _record(capsys)
     assert reverted["status"] == "reverted"
+    assert reverted["rollback"]["actor"] == "bram"
     assert reverted["rollback"]["automatic"] is False
     assert reverted["rollback"]["exit_code"] == 0
     assert_valid("promotion-record", reverted)
