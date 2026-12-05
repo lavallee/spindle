@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-04
+
 - Evaluation split summaries cluster the standard error by case when a split
   has 5 or more cases (`standard_error_basis = "case"`, CR1). Repeats of one
   case are correlated, so the pairs-as-independent bound was optimistic. On
