@@ -37,7 +37,7 @@ find · use · brief · report
 
 ```text
 # install the CLI, then point this machine at your house
-$ uv tool install "git+https://github.com/lavallee/spindle@v0.8.0"
+$ uv tool install "git+https://github.com/lavallee/spindle@v0.8.1"
 $ spindle house init ~/src/my-skills/house
 $ spindle house setup                # rules + kernel into every harness found
 $ spindle catalog sync               # export pinned sources, build the index
@@ -1137,7 +1137,7 @@ Set up a house and a catalog first; that covers most days. When a skill has to b
 
 ```text
 # the CLI, pinned to a release
-$ uv tool install "git+https://github.com/lavallee/spindle@v0.8.0"
+$ uv tool install "git+https://github.com/lavallee/spindle@v0.8.1"
 # new to this? `spindle house init ~/my-house` writes a starter house
 # a dedicated clone of the repository that holds your house
 $ git clone https://github.com/you/my-skills ~/.local/share/spindle/house
