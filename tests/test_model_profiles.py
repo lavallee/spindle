@@ -139,6 +139,8 @@ def test_freshness_flags_age_and_newer_models_and_never_blocks(lab, capsys):
     assert main(["lab", "freshness", "--catalog", str(catalog), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["rows"][0]["flags"] == ["never-evaluated"] and report["stale"] == 1
+    assert main(["lab", "freshness", "--catalog", str(catalog)]) == 0
+    assert "(never evaluated; newest model acme/frontier-5)" in capsys.readouterr().out
     assert_valid("eval-freshness", report)
 
     # evaluate now: fresh
@@ -168,6 +170,11 @@ def test_freshness_flags_age_and_newer_models_and_never_blocks(lab, capsys):
     out = capsys.readouterr().out
     assert "frontier-5/tier-triage" in out
     assert main(["eval", "matrix", "freshness", str(receipt)]) == 1
+    capsys.readouterr()
+    # --max-age-days 0 means "anything already evaluated is stale", not "use the default"
+    assert main(["lab", "freshness", "--catalog", str(catalog), "--max-age-days", "0",
+                 "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["rows"][0]["flags"][0] == "older-than-0d"
 
 
 def test_catalog_command_from_the_house_and_failures_degrade(lab, monkeypatch):

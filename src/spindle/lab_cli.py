@@ -184,8 +184,9 @@ def run_freshness(max_age_days: int | None, *, write: bool, strict: bool, as_jso
               f"rerun; {note}")
         for row in report["rows"]:
             state = "fresh" if row["fresh"] else ", ".join(row["flags"])
-            age = f"{row['age_days']}d" if row["age_days"] is not None else "never"
-            print(f"  {row['profile']}/{row['crutch']}: {state} (evaluated {age} ago; "
+            age = f"evaluated {row['age_days']}d ago" if row["age_days"] is not None \
+                else "never evaluated"
+            print(f"  {row['profile']}/{row['crutch']}: {state} ({age}; "
                   f"newest model {row['newest_model'] or '-'})"
                   + (f" rerun queued {row['rerun_queued']}" if row["rerun_queued"] else ""))
         for line in report["notes"]:

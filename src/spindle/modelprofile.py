@@ -487,7 +487,7 @@ def freshness(*, max_age_days: int | None = None, catalog: dict[str, Any] | None
     rows = []
     for profile in profiles:
         for crutch in profile.crutches:
-            limit = max_age_days or crutch.retest.max_age_days
+            limit = crutch.retest.max_age_days if max_age_days is None else max_age_days
             receipt, receipt_path, problem = latest_receipt(crutch.retest.eval_manifest)
             evaluated = parse_time((receipt or {}).get("created_at"))
             newest = watched_models(catalog, crutch.retest.watch)
@@ -497,7 +497,7 @@ def freshness(*, max_age_days: int | None = None, catalog: dict[str, Any] | None
             if evaluated is None:
                 flags.append("never-evaluated")
             else:
-                if moment - evaluated > timedelta(days=limit):
+                if moment - evaluated > timedelta(days=limit) or limit == 0:
                     flags.append(f"older-than-{limit}d")
                 if newest and newest[0]["_first_seen"] > evaluated:
                     flags.append("older-than-newest-model")
