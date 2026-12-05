@@ -157,7 +157,8 @@ fixture = "fixtures/unseen-regression.json"</code></pre>
   A manifest can set <code>repeats</code> to run every case and arm several times,
   and <code>decision = "lower-bound"</code> to require that the one-sided 95% lower
   bound on the paired delta, not the raw mean, clears the bar. One sample per case
-  is often inside run-to-run noise.
+  is often inside run-to-run noise. Repeats of one case are not independent, so
+  with five or more cases the bound's standard error is clustered by case.
   The held-out mean is a necessary gate, not the whole decision — Spindle's own
   docs are explicit that you should still review case-level regressions, cost,
   latency, and human-correction time before you adopt. Rejected and null receipts

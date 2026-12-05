@@ -7,6 +7,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- Evaluation split summaries cluster the standard error by case when a split
+  has 5 or more cases (`standard_error_basis = "case"`, CR1). Repeats of one
+  case are correlated, so the pairs-as-independent bound was optimistic. On
+  Bram's design-tier-triage receipt it gave +0.008 where the clustered bound
+  is −0.017. The lower-bound promotion gate and the lower-bound regression
+  check both use the clustered bound. With one repeat per case the value is
+  unchanged. Below 5 cases the pair standard error is still used.
+- Summaries also record `clusters`, `pair_standard_error` (the independent
+  value) and `within_case_baseline_sd` (pooled within-case SD of baseline
+  scores across repeats). The `promotion` block records
+  `standard_error_basis` and `clusters`. The default `max_regression` is
+  unchanged.
+
 ## [0.8.2] - 2026-12-04
 
 - Eval manifests take an optional `repeats` (default 1). Every (case, arm) runs

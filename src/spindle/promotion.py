@@ -477,7 +477,8 @@ def regression_verdict(receipt: dict[str, Any], max_regression: float) -> dict[s
     credibly worse: the one-sided 95% upper bound on its paired delta is below
     ``-max_regression``. A split with no standard error (fewer than two pairs)
     falls back to the mean rule and says so. Mean-decision receipts keep the
-    mean rule.
+    mean rule. The bound is clustered by case when the split has enough cases
+    (see ``evaluation._paired_statistics``); the reason names the basis.
     """
     reasons = []
     decision = (receipt.get("promotion") or {}).get("decision") or "mean"
@@ -495,7 +496,8 @@ def regression_verdict(receipt: dict[str, Any], max_regression: float) -> dict[s
                 reasons.append(
                     f"{name}: variant credibly below incumbent (mean delta {delta:+.3f}, "
                     f"95% upper bound {upper:+.3f} < {-max_regression:+.3f}, "
-                    f"n={summary.get('paired_observations')})")
+                    f"n={summary.get('paired_observations')}"
+                    f"{_basis_text(summary)})")
         elif delta < -max_regression:
             suffix = (" (lower-bound decision, but fewer than 2 pairs: mean rule)"
                       if decision == "lower-bound" else "")
@@ -504,6 +506,12 @@ def regression_verdict(receipt: dict[str, Any], max_regression: float) -> dict[s
     if failed:
         reasons.append(f"{len(failed)} required gate failure(s)")
     return {"passed": not reasons, "reasons": reasons}
+
+
+def _basis_text(summary: dict[str, Any]) -> str:
+    if summary.get("standard_error_basis") == "case":
+        return f", clustered by case over {summary.get('clusters')}"
+    return ""
 
 
 def _evidence_line(receipt: dict[str, Any]) -> str:
@@ -517,6 +525,8 @@ def _evidence_line(receipt: dict[str, Any]) -> str:
     detail = [] if pairs is None else [f"n={pairs}"]
     if isinstance(bound, (int, float)):
         detail.append(f"95% lower bound {bound:+.3f}")
+        if summary.get("standard_error_basis") == "case":
+            detail.append(f"clustered by case over {summary.get('clusters')}")
     if promotion.get("decision"):
         detail.append(f"decision {promotion['decision']}")
     detail_text = f" [{', '.join(detail)}]" if detail else ""

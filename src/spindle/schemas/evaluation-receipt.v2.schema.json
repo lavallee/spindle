@@ -156,7 +156,7 @@
     },
     "summaries": {
       "type": "object",
-      "description": "Per split. Paired statistics pair variant and baseline by (case_id, repeat); bounds are mean +/- 1.645 * standard_error and are null when fewer than two pairs exist. Absent on receipts written before paired statistics existed.",
+      "description": "Per split. Paired statistics pair variant and baseline by (case_id, repeat); bounds are mean +/- 1.645 * standard_error and are null when fewer than two pairs exist. With at least 5 cases standard_error is clustered by case (standard_error_basis = \"case\"); otherwise it is the pair standard error (\"pair\"). Absent on receipts written before paired statistics existed.",
       "additionalProperties": {
         "type": "object",
         "properties": {
@@ -176,11 +176,30 @@
               "null"
             ]
           },
+          "clusters": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Cases with at least one complete pair. Absent on receipts written before case clustering."
+          },
+          "standard_error_basis": {
+            "enum": [
+              "case",
+              "pair"
+            ],
+            "description": "\"case\": standard_error is clustered by case (at least 5 cases). \"pair\": pairs are treated as independent. Absent on older receipts, which mean \"pair\"."
+          },
           "standard_error": {
             "type": [
               "number",
               "null"
             ]
+          },
+          "pair_standard_error": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Standard error treating every (case, repeat) pair as independent, kept for comparison. Absent on older receipts."
           },
           "one_sided_95_lower_bound": {
             "type": [
@@ -193,6 +212,13 @@
               "number",
               "null"
             ]
+          },
+          "within_case_baseline_sd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Pooled within-case standard deviation of baseline scores across repeats; null without a case that has two baseline runs. Absent on older receipts."
           }
         }
       }
@@ -232,6 +258,17 @@
             "number",
             "null"
           ]
+        },
+        "standard_error_basis": {
+          "enum": [
+            "case",
+            "pair"
+          ],
+          "description": "Basis of standard_error for the held-out split. Absent on older receipts, which mean \"pair\"."
+        },
+        "clusters": {
+          "type": "integer",
+          "minimum": 0
         },
         "observed_lower_bound": {
           "type": [
