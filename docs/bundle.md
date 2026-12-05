@@ -999,7 +999,7 @@ allrequired gates pass
 
 Δ > 0variant over baseline
 
-When `min_improvement` is zero, the variant mean must be *strictly* above baseline; otherwise it must clear the configured margin. The held-out mean is a necessary gate, not the whole decision — Spindle's own docs are explicit that you should still review case-level regressions, cost, latency, and human-correction time before you adopt. Rejected and null receipts are kept as evidence for that exact skill hash.
+When `min_improvement` is zero, the variant mean must be *strictly* above baseline; otherwise it must clear the configured margin. A manifest can set `repeats` to run every case and arm several times, and `decision = "lower-bound"` to require that the one-sided 95% lower bound on the paired delta, not the raw mean, clears the bar. One sample per case is often inside run-to-run noise. The held-out mean is a necessary gate, not the whole decision — Spindle's own docs are explicit that you should still review case-level regressions, cost, latency, and human-correction time before you adopt. Rejected and null receipts are kept as evidence for that exact skill hash.
 
 ### Failures that cannot average away
 

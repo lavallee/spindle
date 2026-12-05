@@ -26,6 +26,8 @@ timeout_seconds = 900
 seed = 20260711
 min_held_out_cases = 10
 min_improvement = 0.05
+repeats = 3                 # optional, default 1: run every (case, arm) this many times
+decision = "lower-bound"    # optional, default "mean"
 receipt_dir = "receipts"
 
 [acceptance]
@@ -80,6 +82,7 @@ Spindle sets:
 | `SPINDLE_EVAL_CASE_ID` | current case |
 | `SPINDLE_EVAL_SPLIT` | `development` or `held_out` |
 | `SPINDLE_EVAL_ARM` | `baseline` or `variant` |
+| `SPINDLE_EVAL_REPEAT` | which repeat this run is, from `1` to `repeats` |
 | `SPINDLE_EVAL_FIXTURE` | absolute fixture path |
 | `SPINDLE_EVAL_SKILL_ENABLED` | `0` or `1` |
 | `SPINDLE_EVAL_SKILL_FILE` | candidate path for the variant; empty for baseline |
@@ -131,8 +134,10 @@ for a deterministic calibration example.
 
 ## Promotion Gate
 
-Every selected case runs once per arm. Case order and within-pair arm order are
-randomized from the manifest seed. The runner should freeze model, harness, tools,
+Every selected case runs once per arm per repeat (`repeats`, default 1), and
+each run records its `repeat`. Each repeat is a full pass over the cases. Case
+order and within-pair arm order are randomized from the manifest seed. With
+`repeats = 1` the schedule is the same as before repeats existed. The runner should freeze model, harness, tools,
 and budgets across arms; put those coordinates in `[dimensions]` and its own
 evidence.
 
@@ -142,8 +147,32 @@ promotion-eligible. Promotion requires:
 1. the configured minimum number of held-out cases;
 2. complete baseline/variant pairs with no runner errors;
 3. every configured required gate passing on every held-out variant;
-4. variant mean score strictly above baseline when `min_improvement = 0`, or at
-   least the configured positive improvement otherwise.
+4. the decision rule:
+   - `decision = "mean"` (the default): the variant mean score is strictly above
+     baseline when `min_improvement = 0`, or at least `min_improvement` above it
+     otherwise.
+   - `decision = "lower-bound"`: the one-sided 95% lower bound on the paired
+     delta is strictly above 0 when `min_improvement = 0`, or at least
+     `min_improvement` otherwise. With fewer than two pairs there is no standard
+     error, and the gate fails with `insufficient-repeats`. Other failure reasons
+     are `no-credible-held-out-improvement` and
+     `lower-bound-below-min-improvement`.
+
+Each split summary in the receipt pairs variant with baseline by
+`(case_id, repeat)`. It reports `paired_observations`, `paired_mean_delta`,
+`standard_error` (null when n < 2), and `one_sided_95_lower_bound` /
+`one_sided_95_upper_bound` (paired mean ± 1.645 × SE, null without a standard
+error). `delta` is still the difference of the arm means. The `promotion` block
+records `decision`, `paired_observations`, `standard_error` and
+`observed_lower_bound` for the held-out split. These values are recorded under
+either decision rule.
+
+One sample per case is rarely enough to rank two arms that run on a model. In
+Bram's first promotion runs (bram `evals/blends/design-tier-triage/`, README
+and receipts), the baseline arm alone ranged from 0.625 to 0.875 on development
+and from 0.6 to 0.9 on held-out. Every observed delta (+0.2, +0.3, −0.125) was
+inside that range. For a model-graded skill, set `repeats` to 3 or more and use
+`decision = "lower-bound"`.
 
 The held-out mean is a necessary gate, not a complete adoption decision. Review
 case-level regressions, costs, latency, and human correction time before binding.

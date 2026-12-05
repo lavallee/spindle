@@ -23,7 +23,7 @@ task_type = "design"                  # optional
 repo = "/path/to/the/surface"
 eval = "eval.toml"                    # held-out evaluation: baseline = incumbent, variant = candidate
 regression = "regression.toml"        # optional post-promotion check (defaults to eval)
-max_regression = 0.0                  # tolerated drop per split in the regression check
+max_regression = 0.0                  # tolerated drop per split; set it from measured baseline noise
 via = "lease"                         # lease (default) or adopt
 until = "30d"                         # lease length
 # trial_lease_id = "..."              # via = "adopt": a successful `spindle try`
@@ -48,7 +48,11 @@ spindle lab promote candidate.toml --dry-run  # check the candidate and the hous
    `promotion.assert_ablatable()` applies the same test to ablation arms.
 2. **Held-out evaluation.** The paired runner (`spindle eval run`) runs the
    held-out split. An ineligible receipt is recorded as `rejected`, with the
-   receipt's reasons, and the surface is left alone.
+   receipt's reasons, and the surface is left alone. The eval manifest's
+   `decision` sets the gate: `"mean"` (the default) compares the held-out mean
+   delta with `min_improvement`. `"lower-bound"` (with `repeats` ≥ 2) requires
+   the one-sided 95% lower bound on the paired delta to clear it. See
+   [skill-evaluations.md](skill-evaluations.md#promotion-gate).
 3. **Promotion through the control plane.** The lab runs the control plane's
    own command line and keeps none of its state. By default this is
    `spindle borrow <skill> --until <until>`, a time-bounded lease on the
@@ -59,8 +63,32 @@ spindle lab promote candidate.toml --dry-run  # check the candidate and the hous
    desired state). It then runs the regression evaluation on every split. A
    regression is any split where the promoted variant scores below the
    incumbent by more than `max_regression`, any runner error, or a failed
-   required gate. On a regression, the lab runs the recorded revert command
-   and records the rollback.
+   required gate. When the regression receipt's decision is `"lower-bound"`,
+   a split counts as a regression only when the variant is credibly worse:
+   the one-sided 95% upper bound on its paired delta is below
+   `-max_regression`. The reason text gives the mean, the bound and n. A
+   split with fewer than two pairs has no bound and falls back to the mean
+   rule; the reason says so. On a regression, the lab runs the recorded
+   revert command and records the rollback.
+
+### Noise, repeats and `max_regression`
+
+With one sample per case, the mean rule decides on noise whenever the arms vary
+from run to run. Bram's first real candidate (bram
+`evals/blends/design-tier-triage/README.md`, with its receipts and promotion
+records) showed this. Across runs, the unchanged baseline arm ranged from
+0.625 to 0.875 on development and from 0.6 to 0.9 on held-out. The two
+promotions (+0.2 and +0.3) and the automatic rollback (development −0.125)
+were all inside that range.
+
+For a model-graded candidate:
+
+- set `repeats = 3` or more and `decision = "lower-bound"` in both the eval and
+  the regression manifests;
+- set `max_regression` from measured baseline noise rather than leaving it at
+  0. Run the baseline alone a few times and use the spread of its split means.
+
+Existing manifests keep the mean rule until they opt in.
 
 Exit codes: 0 promoted and held; 1 rejected; 2 invalid input; 3 held for an
 approver; 4 promoted, then rolled back; 5 a control-plane step or a rollback
@@ -94,6 +122,9 @@ spindle lab revert <promotion_id> --reason "second read: too noisy"
 
 The `promoted_at`, `blend`, `evidence` and `revert` fields are flat strings, so
 that a digest can render a record without knowing the rest of its shape.
+`evidence` reads, for example, `held-out delta +0.200 [n=12, 95% lower bound
++0.050, decision lower-bound] over 4 case(s) ...`. The bound appears only when
+the receipt has one. `spindle lab promotions` prints it under each record.
 
 ## Model profiles
 

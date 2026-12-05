@@ -471,18 +471,35 @@ def _run_eval(manifest_path: Path, split: str) -> tuple[Path, dict[str, Any]]:
 def regression_verdict(receipt: dict[str, Any], max_regression: float) -> dict[str, Any]:
     """A regression is any split where the promoted variant scores below the
     incumbent by more than ``max_regression``, any runner error, or a failed
-    required gate."""
+    required gate.
+
+    Under a ``lower-bound`` decision a split regresses only when the variant is
+    credibly worse: the one-sided 95% upper bound on its paired delta is below
+    ``-max_regression``. A split with no standard error (fewer than two pairs)
+    falls back to the mean rule and says so. Mean-decision receipts keep the
+    mean rule.
+    """
     reasons = []
+    decision = (receipt.get("promotion") or {}).get("decision") or "mean"
     for name, summary in sorted((receipt.get("summaries") or {}).items()):
         if not summary.get("runs"):
             continue
         if summary.get("errors"):
             reasons.append(f"{name}: {summary['errors']} runner error(s)")
         delta = summary.get("delta")
+        upper = summary.get("one_sided_95_upper_bound")
         if delta is None:
             reasons.append(f"{name}: incomplete pairs")
+        elif decision == "lower-bound" and upper is not None:
+            if upper < -max_regression:
+                reasons.append(
+                    f"{name}: variant credibly below incumbent (mean delta {delta:+.3f}, "
+                    f"95% upper bound {upper:+.3f} < {-max_regression:+.3f}, "
+                    f"n={summary.get('paired_observations')})")
         elif delta < -max_regression:
-            reasons.append(f"{name}: variant below incumbent by {-delta:.3f}")
+            suffix = (" (lower-bound decision, but fewer than 2 pairs: mean rule)"
+                      if decision == "lower-bound" else "")
+            reasons.append(f"{name}: variant below incumbent by {-delta:.3f}{suffix}")
     failed = (receipt.get("promotion") or {}).get("failed_variant_gates") or []
     if failed:
         reasons.append(f"{len(failed)} required gate failure(s)")
@@ -495,7 +512,15 @@ def _evidence_line(receipt: dict[str, Any]) -> str:
     delta = promotion.get("observed_delta")
     delta_text = f"{delta:+.3f}" if isinstance(delta, (int, float)) else "n/a"
     means = summary.get("mean_score") or {}
-    return (f"held-out delta {delta_text} over {summary.get('cases', 0)} case(s) "
+    pairs = summary.get("paired_observations")
+    bound = summary.get("one_sided_95_lower_bound")
+    detail = [] if pairs is None else [f"n={pairs}"]
+    if isinstance(bound, (int, float)):
+        detail.append(f"95% lower bound {bound:+.3f}")
+    if promotion.get("decision"):
+        detail.append(f"decision {promotion['decision']}")
+    detail_text = f" [{', '.join(detail)}]" if detail else ""
+    return (f"held-out delta {delta_text}{detail_text} over {summary.get('cases', 0)} case(s) "
             f"(incumbent {means.get('baseline')}, candidate {means.get('variant')}); "
             f"receipt {receipt.get('receipt_id')}")
 
@@ -620,6 +645,9 @@ def promote(
         "eligible": promotion.get("eligible") is True,
         "reasons": list(promotion.get("reasons") or []),
         "observed_delta": promotion.get("observed_delta"),
+        "decision": promotion.get("decision"),
+        "observed_lower_bound": promotion.get("observed_lower_bound"),
+        "paired_observations": promotion.get("paired_observations"),
         "skill_sha256": receipt.get("skill_sha256"),
     }
     # Without a house there is no incumbent blend to extend; the record still
@@ -642,7 +670,9 @@ def promote(
         write_record(record, records_root)
         return path, record, 1
 
-    record["decision"] = {"action": "promote", "reasons": ["held-out-improvement"],
+    record["decision"] = {"action": "promote", "reasons": [
+        "held-out-lower-bound-improvement" if promotion.get("decision") == "lower-bound"
+        else "held-out-improvement"],
                           "decided_at": now_iso()}
     record["status"] = "promoting"
     write_record(record, records_root)
@@ -706,7 +736,11 @@ def _regression(candidate: Candidate, control: dict[str, Any], manifest: Path) -
         receipt_id=receipt.get("receipt_id"),
         receipt_path=str(receipt_path),
         max_regression=candidate.max_regression,
-        summaries={name: {"cases": item.get("cases"), "delta": item.get("delta")}
+        decision=(receipt.get("promotion") or {}).get("decision") or "mean",
+        summaries={name: {"cases": item.get("cases"), "delta": item.get("delta"),
+                          "paired_observations": item.get("paired_observations"),
+                          "one_sided_95_lower_bound": item.get("one_sided_95_lower_bound"),
+                          "one_sided_95_upper_bound": item.get("one_sided_95_upper_bound")}
                    for name, item in (receipt.get("summaries") or {}).items()},
     )
     return result

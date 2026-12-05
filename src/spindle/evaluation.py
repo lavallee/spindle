@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import random
+import statistics
 import subprocess
 import tempfile
 import time
@@ -22,6 +24,9 @@ PROMOTION_RECEIPT_SCHEMA = "spindle.procedure-promotion/v1"
 PROCEDURE_ORIGIN_SCHEMA = "spindle.procedure-origin/v1"
 VALID_SPLITS = {"development", "held_out"}
 VALID_ARMS = ("baseline", "variant")
+VALID_DECISIONS = ("mean", "lower-bound")
+# One-sided 95% normal quantile, as in minimalism's non-inferiority gate.
+ONE_SIDED_95_Z = 1.645
 VALID_MANIFEST_KEYS = {
     "schema_version",
     "id",
@@ -33,6 +38,8 @@ VALID_MANIFEST_KEYS = {
     "seed",
     "min_held_out_cases",
     "min_improvement",
+    "repeats",
+    "decision",
     "receipt_dir",
     "dimensions",
     "acceptance",
@@ -85,6 +92,8 @@ class EvalManifest:
     dimensions: dict[str, str] = field(default_factory=dict)
     required_variant_gates: tuple[str, ...] = ()
     origin: dict[str, str] = field(default_factory=dict)
+    repeats: int = 1
+    decision: str = "mean"
 
 
 def _resolve(root: Path, value: str) -> Path:
@@ -238,6 +247,13 @@ def load_manifest(path: str | Path) -> EvalManifest:
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise EvaluationError("seed must be an integer")
 
+    repeats = raw.get("repeats", 1)
+    if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
+        raise EvaluationError("repeats must be an integer >= 1")
+    decision = raw.get("decision", "mean")
+    if decision not in VALID_DECISIONS:
+        raise EvaluationError("decision must be \"mean\" or \"lower-bound\"")
+
     return EvalManifest(
         path=manifest_path,
         id=_require_text(raw, "id"),
@@ -253,6 +269,8 @@ def load_manifest(path: str | Path) -> EvalManifest:
         dimensions=dict(dimensions),
         required_variant_gates=required_variant_gates,
         origin=dict(origin),
+        repeats=repeats,
+        decision=decision,
     )
 
 
@@ -361,7 +379,9 @@ def _output_digest(value: str | bytes | None) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-def _run_one(manifest: EvalManifest, case: EvalCase, arm: str, run_id: str) -> dict[str, Any]:
+def _run_one(
+    manifest: EvalManifest, case: EvalCase, arm: str, run_id: str, repeat: int = 1
+) -> dict[str, Any]:
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="spindle-eval-") as temp_dir:
         result_path = Path(temp_dir) / "result.json"
@@ -373,6 +393,7 @@ def _run_one(manifest: EvalManifest, case: EvalCase, arm: str, run_id: str) -> d
             "SPINDLE_EVAL_CASE_ID": case.id,
             "SPINDLE_EVAL_SPLIT": case.split,
             "SPINDLE_EVAL_ARM": arm,
+            "SPINDLE_EVAL_REPEAT": str(repeat),
             "SPINDLE_EVAL_FIXTURE": str(case.fixture),
             "SPINDLE_EVAL_SKILL_FILE": str(manifest.skill_path) if arm == "variant" else "",
             "SPINDLE_EVAL_SKILL_ENABLED": "1" if arm == "variant" else "0",
@@ -397,6 +418,7 @@ def _run_one(manifest: EvalManifest, case: EvalCase, arm: str, run_id: str) -> d
                 "case_id": case.id,
                 "split": case.split,
                 "arm": arm,
+                "repeat": repeat,
                 "status": "error",
                 "error": f"timeout after {manifest.timeout_seconds}s",
                 "duration_ms": int((time.monotonic() - started) * 1000),
@@ -413,6 +435,7 @@ def _run_one(manifest: EvalManifest, case: EvalCase, arm: str, run_id: str) -> d
             "fixture": str(case.fixture),
             "fixture_sha256": _sha256(case.fixture),
             "arm": arm,
+            "repeat": repeat,
             "exit_code": process.returncode,
             "duration_ms": int((time.monotonic() - started) * 1000),
             "stdout_sha256": hashlib.sha256(stdout.encode()).hexdigest(),
@@ -464,6 +487,42 @@ def _aggregate(runs: Iterable[dict[str, Any]], split: str) -> dict[str, Any]:
         "errors": errors,
         "mean_score": means,
         "delta": delta,
+        **_paired_statistics(selected),
+    }
+
+
+def _paired_statistics(runs: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Paired variant-minus-baseline delta over (case_id, repeat).
+
+    Only pairs where both arms ran ok count. The bounds are the one-sided 95%
+    normal bounds (mean +/- 1.645 * SE); with fewer than two pairs there is no
+    standard error, so SE and both bounds are null.
+    """
+    scores: dict[tuple[str, int], dict[str, float]] = {}
+    for run in runs:
+        if run.get("status") != "ok":
+            continue
+        key = (str(run.get("case_id")), int(run.get("repeat", 1)))
+        scores.setdefault(key, {})[run["arm"]] = float(run["result"]["score"])
+    deltas = [
+        pair["variant"] - pair["baseline"]
+        for _key, pair in sorted(scores.items())
+        if "variant" in pair and "baseline" in pair
+    ]
+    mean = statistics.fmean(deltas) if deltas else None
+    standard_error = (
+        statistics.stdev(deltas) / math.sqrt(len(deltas)) if len(deltas) > 1 else None
+    )
+    lower = upper = None
+    if mean is not None and standard_error is not None:
+        lower = mean - ONE_SIDED_95_Z * standard_error
+        upper = mean + ONE_SIDED_95_Z * standard_error
+    return {
+        "paired_observations": len(deltas),
+        "paired_mean_delta": mean,
+        "standard_error": standard_error,
+        "one_sided_95_lower_bound": lower,
+        "one_sided_95_upper_bound": upper,
     }
 
 
@@ -475,8 +534,16 @@ def _promotion(manifest: EvalManifest, runs: list[dict[str, Any]]) -> dict[str, 
     if summary["errors"]:
         reasons.append("runner-errors")
     delta = summary["delta"]
+    lower_bound = summary["one_sided_95_lower_bound"]
     if delta is None:
         reasons.append("incomplete-pairs")
+    elif manifest.decision == "lower-bound":
+        if summary["standard_error"] is None:
+            reasons.append("insufficient-repeats")
+        elif manifest.min_improvement == 0 and lower_bound <= 0:
+            reasons.append("no-credible-held-out-improvement")
+        elif manifest.min_improvement > 0 and lower_bound < manifest.min_improvement:
+            reasons.append("lower-bound-below-min-improvement")
     elif manifest.min_improvement == 0 and delta <= 0:
         reasons.append("no-held-out-improvement")
     elif manifest.min_improvement > 0 and delta < manifest.min_improvement:
@@ -501,6 +568,10 @@ def _promotion(manifest: EvalManifest, runs: list[dict[str, Any]]) -> dict[str, 
         "required_cases": manifest.min_held_out_cases,
         "required_improvement": manifest.min_improvement,
         "observed_delta": delta,
+        "decision": manifest.decision,
+        "paired_observations": summary["paired_observations"],
+        "standard_error": summary["standard_error"],
+        "observed_lower_bound": lower_bound,
     }
     if manifest.required_variant_gates:
         promotion["required_variant_gates"] = list(manifest.required_variant_gates)
@@ -527,14 +598,21 @@ def run_evaluation(
 
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     rng = random.Random(manifest.seed)
-    rng.shuffle(selected)
-    schedule: list[tuple[EvalCase, str]] = []
-    for case in selected:
-        arms = list(VALID_ARMS)
-        rng.shuffle(arms)
-        schedule.extend((case, arm) for arm in arms)
+    # Each repeat is a full pass over the cases in a fresh shuffled order, with
+    # arm order shuffled per case. With repeats = 1 this draws from the seeded
+    # RNG exactly as before repeats existed, so the schedule is unchanged.
+    schedule: list[tuple[EvalCase, str, int]] = []
+    for repeat in range(1, manifest.repeats + 1):
+        order = list(selected)
+        rng.shuffle(order)
+        for case in order:
+            arms = list(VALID_ARMS)
+            rng.shuffle(arms)
+            schedule.extend((case, arm, repeat) for arm in arms)
 
-    runs = [_run_one(manifest, case, arm, run_id) for case, arm in schedule]
+    runs = [
+        _run_one(manifest, case, arm, run_id, repeat) for case, arm, repeat in schedule
+    ]
     skill_sha256 = _sha256(manifest.skill_path)
     evaluation_tuple, baseline_tuple = _evaluation_tuples(manifest, skill_sha256)
     receipt = {

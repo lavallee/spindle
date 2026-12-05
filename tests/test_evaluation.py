@@ -204,6 +204,10 @@ def test_run_evaluation_pairs_arms_and_allows_held_out_promotion(tmp_path: Path)
         "required_cases": 1,
         "required_improvement": 0.1,
         "observed_delta": pytest.approx(0.3),
+        "decision": "mean",
+        "paired_observations": 1,
+        "standard_error": None,
+        "observed_lower_bound": None,
     }
     assert receipt["required_variant_gates"] == []
     assert load_receipt(output)["skill_sha256"] == receipt["skill_sha256"]
@@ -244,6 +248,10 @@ def test_failed_required_gate_blocks_high_scoring_held_out_variant(
         "required_cases": 1,
         "required_improvement": 0.1,
         "observed_delta": pytest.approx(0.89),
+        "decision": "mean",
+        "paired_observations": 1,
+        "standard_error": None,
+        "observed_lower_bound": None,
         "required_variant_gates": ["facts", "no-harm"],
         "failed_variant_gates": [{"case_id": "held-repro", "gate": "no-harm"}],
     }
@@ -499,3 +507,218 @@ capabilities = "browser"''',
     )
     with pytest.raises(EvaluationError, match="surface_mode must be"):
         load_manifest(manifest)
+
+
+# ---------------------------------------------------------------- repeats and bounds
+
+REPEAT_RUNNER = """
+import json
+import os
+from pathlib import Path
+
+fixture = json.loads(Path(os.environ["SPINDLE_EVAL_FIXTURE"]).read_text())
+arm = os.environ["SPINDLE_EVAL_ARM"]
+scores = fixture[arm]
+score = scores[int(os.environ["SPINDLE_EVAL_REPEAT"]) - 1] if isinstance(scores, list) else scores
+Path(os.environ["SPINDLE_EVAL_RESULT_PATH"]).write_text(json.dumps({
+    "score": score,
+    "skill_invoked": arm == "variant",
+    "evidence": {"grader": "fixture-literal", "repeat": os.environ["SPINDLE_EVAL_REPEAT"]},
+}))
+"""
+
+
+def _repeat_manifest(
+    tmp_path: Path,
+    held: dict[str, object],
+    *,
+    extra: str = "",
+    min_improvement: float = 0.0,
+) -> Path:
+    (tmp_path / "SKILL.md").write_text("# Triage\n", encoding="utf-8")
+    (tmp_path / "runner.py").write_text(REPEAT_RUNNER, encoding="utf-8")
+    (tmp_path / "held.json").write_text(json.dumps(held), encoding="utf-8")
+    (tmp_path / "dev.json").write_text(
+        json.dumps({"baseline": 0.5, "variant": 0.5}), encoding="utf-8"
+    )
+    manifest = tmp_path / "eval.toml"
+    manifest.write_text(
+        f"""schema_version = 1
+id = "repeat-pilot"
+skill = "triage"
+skill_path = "SKILL.md"
+runner = ["{sys.executable}", "runner.py"]
+timeout_seconds = 10
+seed = 3
+min_improvement = {min_improvement}
+receipt_dir = "receipts"
+{extra}
+
+[[cases]]
+id = "dev-1"
+split = "development"
+fixture = "dev.json"
+
+[[cases]]
+id = "held-1"
+split = "held_out"
+fixture = "held.json"
+""",
+        encoding="utf-8",
+    )
+    return manifest
+
+
+def test_repeats_expand_runs_and_record_the_repeat(tmp_path: Path) -> None:
+    manifest = _repeat_manifest(
+        tmp_path, {"baseline": [0.5, 0.5, 0.5], "variant": [0.7, 0.8, 0.6]},
+        extra="repeats = 3",
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    assert len(receipt["runs"]) == 2 * 2 * 3
+    assert sorted(
+        (run["case_id"], run["arm"], run["repeat"]) for run in receipt["runs"]
+    ) == sorted(
+        (case, arm, repeat)
+        for case in ("dev-1", "held-1")
+        for arm in ("baseline", "variant")
+        for repeat in (1, 2, 3)
+    )
+    held = receipt["summaries"]["held_out"]
+    assert held["cases"] == 1 and held["runs"] == 6
+    assert held["paired_observations"] == 3
+    assert held["delta"] == pytest.approx(0.2)
+    assert held["paired_mean_delta"] == pytest.approx(0.2)
+    assert held["standard_error"] == pytest.approx(0.1 / 3 ** 0.5)
+    assert held["one_sided_95_lower_bound"] == pytest.approx(0.2 - 1.645 * 0.1 / 3 ** 0.5)
+    assert held["one_sided_95_upper_bound"] == pytest.approx(0.2 + 1.645 * 0.1 / 3 ** 0.5)
+
+
+def test_manifest_without_repeats_keeps_todays_schedule_and_receipt(tmp_path: Path) -> None:
+    """No `repeats` key: same runs in the same seeded order as before repeats
+    existed; the only additions are `repeat: 1` and the new statistics fields."""
+    import random
+
+    manifest = load_manifest(_manifest(tmp_path))
+    assert manifest.repeats == 1 and manifest.decision == "mean"
+    _output, receipt = run_evaluation(manifest)
+
+    # The pre-repeats scheduler, verbatim.
+    selected = list(manifest.cases)
+    rng = random.Random(manifest.seed)
+    rng.shuffle(selected)
+    legacy: list[tuple[str, str]] = []
+    for case in selected:
+        arms = ["baseline", "variant"]
+        rng.shuffle(arms)
+        legacy.extend((case.id, arm) for arm in arms)
+    assert [(run["case_id"], run["arm"]) for run in receipt["runs"]] == legacy
+    assert {run["repeat"] for run in receipt["runs"]} == {1}
+    assert set(receipt["runs"][0]) - {"repeat"} == {
+        "case_id", "split", "tags", "fixture", "fixture_sha256", "arm", "exit_code",
+        "duration_ms", "stdout_sha256", "stderr_sha256", "result", "status",
+    }
+    assert "repeats" not in receipt
+    held = receipt["summaries"]["held_out"]
+    assert held["delta"] == pytest.approx(0.3)
+    assert held["paired_observations"] == 1
+    assert held["standard_error"] is None
+    assert held["one_sided_95_lower_bound"] is None
+    assert receipt["promotion"]["eligible"] is True
+
+
+@pytest.mark.parametrize(
+    "extra, message",
+    [
+        ("repeats = 0", "repeats must be an integer >= 1"),
+        ("repeats = 1.5", "repeats must be an integer >= 1"),
+        ("repeats = true", "repeats must be an integer >= 1"),
+        ('decision = "median"', "decision must be"),
+    ],
+)
+def test_repeats_and_decision_are_validated(tmp_path: Path, extra: str, message: str) -> None:
+    manifest = _repeat_manifest(tmp_path, {"baseline": 0.5, "variant": 0.6}, extra=extra)
+    with pytest.raises(EvaluationError, match=message):
+        load_manifest(manifest)
+
+
+CLEAR_GAIN = {"baseline": [0.5, 0.5, 0.5, 0.5], "variant": [0.7, 0.68, 0.72, 0.7]}
+# Same mean delta (+0.2), but the per-repeat deltas swing from -0.4 to +0.8.
+NOISY_GAIN = {"baseline": [0.1, 0.9, 0.1, 0.9], "variant": [0.9, 0.5, 0.9, 0.5]}
+
+
+def test_lower_bound_gate_passes_a_clear_gain(tmp_path: Path) -> None:
+    manifest = _repeat_manifest(
+        tmp_path, CLEAR_GAIN, extra='repeats = 4\ndecision = "lower-bound"'
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    promotion = receipt["promotion"]
+    assert promotion["eligible"] is True, promotion
+    assert promotion["decision"] == "lower-bound"
+    assert promotion["observed_delta"] == pytest.approx(0.2)
+    assert promotion["paired_observations"] == 4
+    assert promotion["observed_lower_bound"] > 0.15
+
+
+def test_lower_bound_gate_fails_a_noisy_gain_with_the_same_mean(tmp_path: Path) -> None:
+    lower = tmp_path / "lower"
+    lower.mkdir()
+    manifest = _repeat_manifest(lower, NOISY_GAIN, extra='repeats = 4\ndecision = "lower-bound"')
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    promotion = receipt["promotion"]
+    assert promotion["observed_delta"] == pytest.approx(0.2)
+    assert promotion["observed_lower_bound"] < 0
+    assert promotion["eligible"] is False
+    assert promotion["reasons"] == ["no-credible-held-out-improvement"]
+
+    # The mean rule promotes the very same evidence.
+    mean = tmp_path / "mean"
+    mean.mkdir()
+    _output, receipt = run_evaluation(
+        load_manifest(_repeat_manifest(mean, NOISY_GAIN, extra="repeats = 4"))
+    )
+    assert receipt["promotion"]["decision"] == "mean"
+    assert receipt["promotion"]["eligible"] is True
+
+
+def test_lower_bound_gate_respects_min_improvement(tmp_path: Path) -> None:
+    manifest = _repeat_manifest(
+        tmp_path, CLEAR_GAIN, extra='repeats = 4\ndecision = "lower-bound"',
+        min_improvement=0.19,
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    assert receipt["promotion"]["reasons"] == ["lower-bound-below-min-improvement"]
+
+
+def test_lower_bound_gate_without_repeats_is_insufficient(tmp_path: Path) -> None:
+    manifest = _repeat_manifest(
+        tmp_path, {"baseline": 0.1, "variant": 0.9}, extra='decision = "lower-bound"'
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    promotion = receipt["promotion"]
+    assert promotion["eligible"] is False
+    assert promotion["reasons"] == ["insufficient-repeats"]
+    assert promotion["standard_error"] is None
+    assert promotion["observed_lower_bound"] is None
+
+
+def test_receipt_with_repeats_validates_against_published_schema(tmp_path: Path) -> None:
+    from .test_contracts import assert_valid
+
+    manifest = _repeat_manifest(
+        tmp_path, CLEAR_GAIN, extra='repeats = 4\ndecision = "lower-bound"'
+    )
+    _output, receipt = run_evaluation(load_manifest(manifest))
+    assert_valid("evaluation-receipt", receipt)
+
+
+def test_eval_show_prints_paired_n_and_bounds(tmp_path: Path, capsys) -> None:
+    manifest = _repeat_manifest(
+        tmp_path, CLEAR_GAIN, extra='repeats = 4\ndecision = "lower-bound"'
+    )
+    output, _receipt = run_evaluation(load_manifest(manifest))
+    assert cli.main(["eval", "show", str(output)]) == 0
+    out = capsys.readouterr().out
+    assert "held_out    cases=1 errors=0 delta=0.19" in out
+    assert "n=4 lb95=+0.187 ub95=+0.213" in out
+    assert "promotion:  eligible (decision lower-bound)" in out

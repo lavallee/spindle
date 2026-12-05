@@ -7,6 +7,35 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- Eval manifests take an optional `repeats` (default 1). Every (case, arm) runs
+  that many times, each run records its `repeat`, and the runner gets
+  `SPINDLE_EVAL_REPEAT`. A manifest without `repeats` runs the same schedule
+  as before.
+- Each split summary in an evaluation receipt now carries paired statistics.
+  Variant and baseline are paired by (case, repeat), and the summary reports
+  `paired_observations`, `paired_mean_delta`, `standard_error` (null when
+  n < 2) and `one_sided_95_lower_bound` / `one_sided_95_upper_bound` (mean ±
+  1.645 × SE). `delta` is unchanged.
+- Opt-in decision rule: `decision = "lower-bound"` in an eval manifest.
+  - The held-out gate passes only when the lower bound clears
+    `min_improvement` (strictly above 0 when it is 0).
+  - With fewer than two pairs the gate fails with `insufficient-repeats`.
+  - The `promotion` block records `decision`, `paired_observations`,
+    `standard_error` and `observed_lower_bound`.
+  - The default stays `"mean"`, today's rule.
+- `spindle lab promote`: under a lower-bound receipt, the regression check
+  rolls back a split only when its upper bound is below `-max_regression`,
+  that is, when the variant is credibly worse. The reason text gives the
+  bound. Mean receipts keep the mean rule.
+- The promotion record's `evidence` line shows n, the mean delta and the lower
+  bound. `spindle eval run` / `eval show` print n and the bounds, and
+  `spindle lab promotions` prints each record's evidence.
+- Docs: set `max_regression` from measured baseline noise. Motivating
+  evidence: Bram's design-tier-triage receipts (bram
+  `evals/blends/design-tier-triage/`). There, the baseline arm alone ranged
+  0.625–0.875 on development and 0.6–0.9 on held-out, which covered every
+  observed delta.
+
 ## [0.8.1] - 2026-12-04
 
 - `spindle lab freshness --max-age-days 0` now flags every evaluated crutch;

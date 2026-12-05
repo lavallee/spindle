@@ -145,12 +145,57 @@
               "ok",
               "error"
             ]
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Which repeat of this (case, arm) the run is; 1 when the manifest sets no repeats. Absent on receipts written before repeats existed."
           }
         }
       }
     },
     "summaries": {
-      "type": "object"
+      "type": "object",
+      "description": "Per split. Paired statistics pair variant and baseline by (case_id, repeat); bounds are mean +/- 1.645 * standard_error and are null when fewer than two pairs exist. Absent on receipts written before paired statistics existed.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "paired_observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paired_mean_delta": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "standard_error": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "one_sided_95_lower_bound": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "one_sided_95_upper_bound": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
     },
     "promotion": {
       "type": "object",
@@ -170,6 +215,30 @@
           "items": {
             "type": "string"
           }
+        },
+        "decision": {
+          "enum": [
+            "mean",
+            "lower-bound"
+          ],
+          "description": "The manifest's decision rule. Absent on older receipts, which mean the mean rule."
+        },
+        "paired_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "standard_error": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "observed_lower_bound": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "One-sided 95% lower bound on the held-out paired delta."
         }
       }
     },
