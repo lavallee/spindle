@@ -267,3 +267,160 @@ def test_matrix_and_distillation_cli_surface(tmp_path, capsys):
     assert main(["eval", "distill", "plan", str(package), "--json"]) == 0
     plan = json.loads(capsys.readouterr().out)
     assert plan["promotion_policy"] == "stage-as-trial-never-auto-adopt"
+
+
+def test_distillation_gate_clusters_se_by_case_with_five_or_more_cases():
+    from spindle.minimalism import Arm, Case, Manifest, _distillation_gate
+
+    arms = (
+        Arm(id="full", kind="incumbent", artifact=None, artifact_digest="d1", artifact_bytes=400),
+        Arm(id="pruned", kind="ablation", artifact=None, artifact_digest="d2", artifact_bytes=100),
+    )
+    cases = tuple(
+        Case(id=f"c{i}", split="held_out", fixture=Path(f"c{i}.json"), fixture_digest=f"f{i}")
+        for i in range(5)
+    )
+    manifest = Manifest(
+        path=Path("eval.toml"),
+        id="clustered-test",
+        skill="demo",
+        runner=("true",),
+        arms=arms,
+        cases=cases,
+        candidate_arm="pruned",
+        reference_arm="full",
+        repeats=3,
+        timeout_seconds=30,
+        seed=1,
+        non_inferiority_margin=0.05,
+        hard_floor=0.5,
+        min_artifact_reduction_bytes=100,
+        required_gates=("behavior",),
+        coordinate=(),
+        receipt_dir=Path("."),
+    )
+    # Correlated repeats within each case: case deltas are [-0.2, 0.0, 0.0, 0.2, 0.2] repeated 3x.
+    case_deltas = {"c0": -0.2, "c1": 0.0, "c2": 0.0, "c3": 0.2, "c4": 0.2}
+    ok_gates = {
+        g: {"status": "pass", "evidence": "ok"}
+        for g in ("availability", "activation", "routing", "authorization", "behavior", "adapter")
+    }
+    runs = []
+    for case in cases:
+        delta = case_deltas[case.id]
+        for rep in (1, 2, 3):
+            runs.append(
+                {
+                    "case_id": case.id,
+                    "split": "held_out",
+                    "repeat": rep,
+                    "arm": "full",
+                    "status": "ok",
+                    "result": {"score": 0.7, "gates": ok_gates, "evidence": {"ok": True}, "metrics": {}},
+                }
+            )
+            runs.append(
+                {
+                    "case_id": case.id,
+                    "split": "held_out",
+                    "repeat": rep,
+                    "arm": "pruned",
+                    "status": "ok",
+                    "result": {
+                        "score": 0.7 + delta,
+                        "gates": ok_gates,
+                        "evidence": {"ok": True},
+                        "metrics": {},
+                    },
+                }
+            )
+    gate = _distillation_gate(manifest, runs)
+    assert gate["clusters"] == 5
+    assert gate["standard_error_basis"] == "case"
+    assert gate["standard_error"] > gate["pair_standard_error"]
+
+
+def test_repo_inventory_blind_diff_and_transcript_audit_cli(tmp_path, capsys):
+    repo = tmp_path / "sample-repo"
+    (repo / "notes").mkdir(parents=True)
+    (repo / "skillopt").mkdir(parents=True)
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".git" / "README.md").write_text("ignored", encoding="utf-8")
+    (repo / "AGENTS.md").write_text(
+        "# Rules\nKeep commits small and review diffs carefully.\n",
+        encoding="utf-8",
+    )
+    (repo / "RULES.md").write_text(
+        "Do not import anthropic directly. Never use raw httpx. Run pytest and ruff check.\n",
+        encoding="utf-8",
+    )
+    (repo / "skillopt" / "demo.candidate.md").write_text("old snapshot\n", encoding="utf-8")
+    (repo / "notes" / "PLAN-2026-07-10.md").write_text("historical plan\n", encoding="utf-8")
+
+    assert main(["eval", "distill", "inventory", str(repo), "--json"]) == 0
+    inv = json.loads(capsys.readouterr().out)
+    assert inv["schema"] == "spindle.repo-inventory/v1"
+    by_path = {row["path"]: row for row in inv["files"]}
+    assert ".git/README.md" not in by_path
+    assert by_path["AGENTS.md"]["bucket"] == "irreducible-judgment"
+    assert by_path["RULES.md"]["bucket"] == "mechanically-enforceable"
+    assert by_path["skillopt/demo.candidate.md"]["bucket"] == "stale-artifact"
+    assert by_path["notes/PLAN-2026-07-10.md"]["bucket"] == "stale-artifact"
+
+    diff_file = tmp_path / "sample.diff"
+    diff_file.write_text(
+        "commit 1234567890abcdef1234567890abcdef12345678\n"
+        "Author: Test User <test@example.com>\n"
+        "Branch: refs/heads/arm-a-full\n"
+        "index 1234567..89abcdef 100644\n"
+        "+# change from arm-a-full\n",
+        encoding="utf-8",
+    )
+    assert (
+        main(
+            [
+                "eval",
+                "distill",
+                "blind-diff",
+                str(diff_file),
+                "--token",
+                "arm-a-full",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    blinded = json.loads(capsys.readouterr().out)
+    assert blinded["schema"] == "spindle.blinded-artifact/v1"
+    assert "1234567890abcdef" not in blinded["blinded_text"]
+    assert "arm-a-full" not in blinded["blinded_text"]
+    assert "Test User" not in blinded["blinded_text"]
+
+    transcript = tmp_path / "run.jsonl"
+    transcript.write_text(
+        '{"tool":"read_file","path":"AGENTS.md"}\n'
+        '{"tool":"read_file","path":"docs/secret-note.md"}\n',
+        encoding="utf-8",
+    )
+    assert (
+        main(
+            [
+                "eval",
+                "distill",
+                "audit-reads",
+                str(transcript),
+                "--expected",
+                "AGENTS.md",
+                "--offered",
+                "skills/unused/SKILL.md",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    audit = json.loads(capsys.readouterr().out)
+    assert audit["schema"] == "spindle.transcript-read-audit/v1"
+    assert audit["unopened_expected"] == []
+    assert audit["unopened_offered"] == ["skills/unused/SKILL.md"]
+    assert audit["unexpected_reads"] == ["docs/secret-note.md"]
+

@@ -3930,6 +3930,26 @@ def cmd_distillation(args) -> int:
             payload = minimalism_mod.classify_material(args.package)
         elif args.distill_action == "plan":
             payload = minimalism_mod.distillation_plan(args.package)
+        elif args.distill_action == "inventory":
+            payload = minimalism_mod.inventory_repo(args.repo)
+        elif args.distill_action == "blind-diff":
+            raw = (
+                sys.stdin.read()
+                if args.path == "-"
+                else Path(args.path).read_text(encoding="utf-8")
+            )
+            payload = minimalism_mod.blind_diff(raw, extra_tokens=args.token or ())
+        elif args.distill_action == "audit-reads":
+            raw = (
+                sys.stdin.read()
+                if args.transcript == "-"
+                else Path(args.transcript).read_text(encoding="utf-8")
+            )
+            payload = minimalism_mod.audit_transcript_reads(
+                raw,
+                expected_files=args.expected or (),
+                offered_files=args.offered or (),
+            )
         else:
             payload = minimalism_mod.stage_trial_revision(
                 args.package,
@@ -3937,7 +3957,7 @@ def cmd_distillation(args) -> int:
                 args.destination,
                 dry_run=args.dry_run,
             )
-    except (minimalism_mod.MinimalismError, lifecycle_mod.LifecycleError) as exc:
+    except (minimalism_mod.MinimalismError, lifecycle_mod.LifecycleError, OSError) as exc:
         print(f"distillation {args.distill_action} blocked: {exc}", file=sys.stderr)
         return 2
     if args.json:
@@ -3951,6 +3971,25 @@ def cmd_distillation(args) -> int:
         print(f"distillation plan: {payload['plan_id']}")
         for proposal in payload["proposals"]:
             print(f"  {proposal['proposal_id']}  {proposal['action']} {proposal['path']}")
+    elif args.distill_action == "inventory":
+        print(
+            f"inventory: {payload['inventory_id']} "
+            f"({payload['file_count']} files, {payload['total_bytes']} bytes)"
+        )
+        for bucket, count in payload["counts"].items():
+            if count:
+                print(f"  {bucket}: {count} ({payload['bytes_by_bucket'][bucket]} bytes)")
+    elif args.distill_action == "blind-diff":
+        print(payload["blinded_text"], end="")
+    elif args.distill_action == "audit-reads":
+        print(f"audit: {payload['audit_id']}")
+        print(f"  opened: {len(payload['opened_files'])}")
+        if payload["unopened_expected"]:
+            print(f"  unopened expected: {', '.join(payload['unopened_expected'])}")
+        if payload["unopened_offered"]:
+            print(f"  unopened offered: {', '.join(payload['unopened_offered'])}")
+        if payload["unexpected_reads"]:
+            print(f"  unexpected reads: {', '.join(payload['unexpected_reads'])}")
     else:
         print(f"distillation action: {payload['action']}")
         print(f"  destination: {payload['destination']}")
@@ -5234,6 +5273,27 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     distill.add_argument("--proposal", required=True)
     distill.add_argument("--destination", required=True)
     distill.add_argument("--dry-run", action="store_true")
+    distill.add_argument("--json", action="store_true")
+    distill.set_defaults(func=cmd_distillation)
+    distill = distill_commands.add_parser(
+        "inventory", help="inventory agent-facing prose in a repository without executing code"
+    )
+    distill.add_argument("repo")
+    distill.add_argument("--json", action="store_true")
+    distill.set_defaults(func=cmd_distillation)
+    distill = distill_commands.add_parser(
+        "blind-diff", help="strip SHAs, refs, headers, and extra tokens for blinded judging"
+    )
+    distill.add_argument("path", help="diff or artifact path, or '-' for stdin")
+    distill.add_argument("--token", action="append", help="extra identifying token to redact")
+    distill.add_argument("--json", action="store_true")
+    distill.set_defaults(func=cmd_distillation)
+    distill = distill_commands.add_parser(
+        "audit-reads", help="audit opened vs. expected/offered files in a harness transcript"
+    )
+    distill.add_argument("transcript", help="transcript file path, or '-' for stdin")
+    distill.add_argument("--expected", action="append", help="expected file path (repeatable)")
+    distill.add_argument("--offered", action="append", help="offered skill/doc path (repeatable)")
     distill.add_argument("--json", action="store_true")
     distill.set_defaults(func=cmd_distillation)
 
