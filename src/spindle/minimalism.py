@@ -6,6 +6,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -24,6 +25,33 @@ RECEIPT_SCHEMA = "spindle.minimalism-evaluation-receipt/v1"
 CLASSIFICATION_SCHEMA = "spindle.material-classification/v1"
 DISTILLATION_PLAN_SCHEMA = "spindle.distillation-plan/v1"
 TRIAL_REVISION_SCHEMA = "spindle.distillation-trial-revision/v1"
+REPO_INVENTORY_SCHEMA = "spindle.repo-inventory/v1"
+BLINDED_ARTIFACT_SCHEMA = "spindle.blinded-artifact/v1"
+TRANSCRIPT_AUDIT_SCHEMA = "spindle.transcript-read-audit/v1"
+CLUSTER_MIN_CASES = 5
+ONE_SIDED_95_Z = 1.645
+REPO_BUCKETS = frozenset(
+    {
+        "stale-artifact",
+        "mechanically-enforceable",
+        "restates-code",
+        "irreducible-judgment",
+    }
+)
+_SKIP_DIRS = frozenset(
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        "__pycache__",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".mypy_cache",
+        "dist",
+        "build",
+    }
+)
 
 ARM_KINDS = frozenset(
     {"no-skill", "invariant-core", "candidate-overlay", "incumbent", "ablation"}
@@ -428,7 +456,22 @@ def _load_result(path: Path, case_id: str, arm_id: str) -> dict[str, Any]:
     metrics = raw.get("metrics", {})
     if not isinstance(evidence, dict) or not evidence or not isinstance(metrics, dict):
         raise MinimalismError(f"{case_id}/{arm_id}: evidence and metrics are required objects")
-    return {"score": float(score), "gates": normalized, "evidence": evidence, "metrics": metrics}
+    payload: dict[str, Any] = {
+        "score": float(score),
+        "gates": normalized,
+        "evidence": evidence,
+        "metrics": metrics,
+    }
+    if "opened_files" in raw:
+        opened = raw["opened_files"]
+        if not isinstance(opened, list) or any(
+            not isinstance(item, str) or not item.strip() for item in opened
+        ):
+            raise MinimalismError(
+                f"{case_id}/{arm_id}: opened_files must be a list of non-empty strings"
+            )
+        payload["opened_files"] = sorted({item.strip() for item in opened})
+    return payload
 
 
 def _error_run(
@@ -476,7 +519,7 @@ def _summaries(
             }
             for gate in GATES
         }
-        arms[arm.id] = {
+        entry: dict[str, Any] = {
             "kind": arm.kind,
             "runs": len(arm_runs),
             "errors": sum(run["status"] != "ok" for run in arm_runs),
@@ -484,6 +527,17 @@ def _summaries(
             "min_score": min(scores) if scores else None,
             "gate_counts": gate_counts,
         }
+        opened_counts: dict[str, int] = {}
+        saw_opened = False
+        for run in arm_runs:
+            if run["status"] == "ok" and "opened_files" in run["result"]:
+                saw_opened = True
+                for path in run["result"]["opened_files"]:
+                    opened_counts[path] = opened_counts.get(path, 0) + 1
+        if saw_opened:
+            entry["opened_files"] = sorted(opened_counts)
+            entry["opened_file_counts"] = dict(sorted(opened_counts.items()))
+        arms[arm.id] = entry
     return {
         "split": split,
         "cases": len({run["case_id"] for run in selected}),
@@ -512,16 +566,26 @@ def _distillation_gate(manifest: Manifest, runs: list[dict[str, Any]]) -> dict[s
         reference = by_key.get((case_id, repeat, manifest.reference_arm))
         if candidate and reference:
             pairs.append((candidate, reference))
-    deltas = [
-        candidate["result"]["score"] - reference["result"]["score"]
-        for candidate, reference in pairs
-    ]
-    mean_delta = statistics.mean(deltas) if deltas else None
-    standard_error = (
+    by_case: dict[str, list[float]] = {}
+    for candidate, reference in pairs:
+        delta = candidate["result"]["score"] - reference["result"]["score"]
+        by_case.setdefault(str(candidate["case_id"]), []).append(delta)
+    deltas = [delta for case_deltas in by_case.values() for delta in case_deltas]
+    mean_delta = statistics.fmean(deltas) if deltas else None
+    pair_standard_error = (
         statistics.stdev(deltas) / math.sqrt(len(deltas)) if len(deltas) > 1 else None
     )
+    clusters = len(by_case)
+    if mean_delta is not None and clusters >= CLUSTER_MIN_CASES:
+        standard_error_basis = "case"
+        sums = [sum(delta - mean_delta for delta in case_deltas) for case_deltas in by_case.values()]
+        variance = clusters / (clusters - 1) * sum(total**2 for total in sums) / len(deltas) ** 2
+        standard_error: float | None = math.sqrt(variance)
+    else:
+        standard_error_basis = "pair"
+        standard_error = pair_standard_error
     lower_bound = (
-        mean_delta - 1.645 * standard_error
+        mean_delta - ONE_SIDED_95_Z * standard_error
         if mean_delta is not None and standard_error is not None
         else mean_delta
     )
@@ -564,8 +628,11 @@ def _distillation_gate(manifest: Manifest, runs: list[dict[str, Any]]) -> dict[s
         "reference_arm": manifest.reference_arm,
         "paired_observations": len(pairs),
         "expected_observations": len(keys),
+        "clusters": clusters,
+        "standard_error_basis": standard_error_basis,
         "mean_delta": mean_delta,
         "standard_error": standard_error,
+        "pair_standard_error": pair_standard_error,
         "one_sided_95_lower_bound": lower_bound,
         "non_inferiority_margin": manifest.non_inferiority_margin,
         "non_inferior": non_inferior,
@@ -863,3 +930,214 @@ def _output_text(value: str | bytes | None) -> str:
     if value is None:
         return ""
     return value.decode(errors="replace") if isinstance(value, bytes) else value
+
+
+def _is_agent_facing_prose(relative: str) -> bool:
+    lowered = relative.lower()
+    name = Path(relative).name.lower()
+    if name in {
+        "agents.md",
+        "claude.md",
+        "soul.md",
+        "rules.md",
+        "skill.md",
+        ".cursorrules",
+        "readme.md",
+        "vision.md",
+        "roadmap.md",
+    }:
+        return True
+    if lowered.startswith(
+        (
+            ".cursor/rules/",
+            ".agents/skills/",
+            ".claude/skills/",
+            "skillopt/",
+            "notes/",
+            "docs/",
+        )
+    ) and name.endswith((".md", ".mdc", ".txt")):
+        return True
+    return False
+
+
+_DATE_STAMP_RE = re.compile(r"20\d{2}-\d{2}(?:-\d{2})?")
+_ENFORCEABLE_PATTERNS = (
+    "do not import",
+    "never import",
+    "do not use ",
+    "never use ",
+    "banned",
+    "ruff ",
+    "pytest",
+    "ci check",
+    "pre-commit",
+    "raise_on_failure",
+    "budget_cap",
+    "user-agent",
+    ".openai/hosting.json",
+)
+
+
+def _classify_repo_prose(path: Path, relative: str) -> tuple[str, str]:
+    lowered = relative.lower()
+    name = Path(relative).name.lower()
+    try:
+        text = path.read_text(encoding="utf-8")[:65536]
+    except (OSError, UnicodeDecodeError):
+        text = ""
+    lowered_text = text.lower()
+    if (
+        name.endswith(".candidate.md")
+        or any(marker in lowered_text for marker in ("deprecated workaround", "legacy workaround", "obsolete", "superseded"))
+        or (lowered.startswith("notes/") and _DATE_STAMP_RE.search(name))
+    ):
+        return "stale-artifact", "dated note, candidate snapshot, or obsolete marker"
+    enforceable_hits = sum(1 for pat in _ENFORCEABLE_PATTERNS if pat in lowered_text)
+    if enforceable_hits >= 2:
+        return "mechanically-enforceable", "multiple lint/type/CI-enforceable directives"
+    fenced_blocks = text.count("```") // 2
+    table_lines = sum(1 for line in text.splitlines() if line.lstrip().startswith("|"))
+    if len(text) >= 6000 and (fenced_blocks >= 4 or table_lines >= 15):
+        return "restates-code", "large code/table-heavy reference prose"
+    return "irreducible-judgment", "concise guidance or judgment prose"
+
+
+def inventory_repo(repo_root: str | Path) -> dict[str, Any]:
+    """Inventory unstructured agent-facing prose in a repository without executing code."""
+    root = Path(repo_root).resolve()
+    if root.is_symlink() or not root.is_dir():
+        raise MinimalismError("inventory target must be a non-symlink directory")
+    rows: list[dict[str, Any]] = []
+    for current, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+        cur_path = Path(current)
+        for filename in sorted(filenames):
+            item = cur_path / filename
+            if item.is_symlink() or not item.is_file():
+                continue
+            relative = item.relative_to(root).as_posix()
+            if not _is_agent_facing_prose(relative):
+                continue
+            bucket, basis = _classify_repo_prose(item, relative)
+            rows.append(
+                {
+                    "path": relative,
+                    "bytes": item.stat().st_size,
+                    "digest": digest_path(item),
+                    "bucket": bucket,
+                    "basis": basis,
+                }
+            )
+    rows.sort(key=lambda r: (-r["bytes"], r["path"]))
+    body = {
+        "schema": REPO_INVENTORY_SCHEMA,
+        "repo_path": str(root),
+        "file_count": len(rows),
+        "total_bytes": sum(r["bytes"] for r in rows),
+        "counts": {
+            bucket: sum(1 for r in rows if r["bucket"] == bucket)
+            for bucket in sorted(REPO_BUCKETS)
+        },
+        "bytes_by_bucket": {
+            bucket: sum(r["bytes"] for r in rows if r["bucket"] == bucket)
+            for bucket in sorted(REPO_BUCKETS)
+        },
+        "files": rows,
+        "execution": "none",
+    }
+    return {"inventory_id": content_id(body), **body}
+
+
+_INDEX_SHA_RE = re.compile(r"^(index\s+)[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}", re.MULTILINE)
+_COMMIT_SHA_RE = re.compile(r"^((?:commit|From)\s+)[0-9a-f]{7,40}\b", re.MULTILINE)
+_HEADER_LINE_RE = re.compile(
+    r"^(Author|Date|Branch|Arm|Condition|Signed-off-by|Co-Authored-By):.*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_REF_RE = re.compile(r"\b(?:refs/heads/[A-Za-z0-9._/-]+|origin/[A-Za-z0-9._/-]+)\b")
+
+
+def blind_diff(text: str, *, extra_tokens: Iterable[str] = ()) -> dict[str, Any]:
+    """Strip SHAs, branch/ref names, author/arm headers, and extra tokens for blinded judging."""
+    redactions: dict[str, int] = {}
+    out, n = _INDEX_SHA_RE.subn(r"\1<redacted-sha>..<redacted-sha>", text)
+    if n:
+        redactions["index_shas"] = n
+    out, n = _COMMIT_SHA_RE.subn(r"\1<redacted-sha>", out)
+    if n:
+        redactions["commit_shas"] = n
+    out, n = _HEADER_LINE_RE.subn("<redacted-header>", out)
+    if n:
+        redactions["metadata_headers"] = n
+    out, n = _REF_RE.subn("<redacted-ref>", out)
+    if n:
+        redactions["branch_refs"] = n
+    token_hits = 0
+    for token in sorted({t for t in extra_tokens if t}, key=len, reverse=True):
+        pattern = re.compile(re.escape(token))
+        out, n = pattern.subn("<redacted-token>", out)
+        token_hits += n
+    if token_hits:
+        redactions["extra_tokens"] = token_hits
+    body = {
+        "schema": BLINDED_ARTIFACT_SCHEMA,
+        "blinded_text": out,
+        "redactions": redactions,
+    }
+    return {"blinded_digest": content_id(body), **body}
+
+
+_TRANSCRIPT_PATH_RE = re.compile(
+    r"""(?<![A-Za-z0-9_.-])([A-Za-z0-9_./-]*?(?:AGENTS\.md|CLAUDE\.md|SOUL\.md|RULES\.md|SKILL\.md|\.cursorrules|[A-Za-z0-9_.-]+\.(?:md|mdc|toml)))(?![A-Za-z0-9_.-])"""
+)
+
+
+def audit_transcript_reads(
+    transcript_text: str,
+    *,
+    expected_files: Iterable[str] = (),
+    offered_files: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Audit which doc/skill files were opened in a harness transcript vs. expected or offered."""
+    opened = sorted(
+        {
+            match.group(1).lstrip("./")
+            for match in _TRANSCRIPT_PATH_RE.finditer(transcript_text)
+        }
+    )
+    opened_set = set(opened)
+    expected = sorted({p.lstrip("./") for p in expected_files if p.strip()})
+    offered = sorted({p.lstrip("./") for p in offered_files if p.strip()})
+
+    def _was_opened(target: str) -> bool:
+        return target in opened_set or any(
+            item.endswith("/" + target) or target.endswith("/" + item)
+            for item in opened_set
+        )
+
+    unopened_expected = [p for p in expected if not _was_opened(p)]
+    unopened_offered = [p for p in offered if not _was_opened(p)]
+    allowed = set(expected) | set(offered)
+    unexpected_reads = (
+        [
+            p
+            for p in opened
+            if not any(
+                p == a or p.endswith("/" + a) or a.endswith("/" + p)
+                for a in allowed
+            )
+        ]
+        if allowed
+        else []
+    )
+    body = {
+        "schema": TRANSCRIPT_AUDIT_SCHEMA,
+        "opened_files": opened,
+        "expected_files": expected,
+        "offered_files": offered,
+        "unopened_expected": unopened_expected,
+        "unopened_offered": unopened_offered,
+        "unexpected_reads": unexpected_reads,
+    }
+    return {"audit_id": content_id(body), **body}
