@@ -33,7 +33,7 @@ is recorded against the skill, so the next choice is better informed.
 ## Install
 
 ```bash
-uv tool install "git+https://github.com/lavallee/spindle@v0.8.3"
+uv tool install "git+https://github.com/lavallee/spindle@v0.9.0"
 ```
 
 Python 3.11 or newer. The same Spindle is also a harness plugin, from the

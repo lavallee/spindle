@@ -7,6 +7,25 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-06
+
+- `spindle.minimalism._distillation_gate()` now clusters standard errors by
+  case (CR1) when 5 or more cases are present (`standard_error_basis = "case"`),
+  matching `evaluation.py` (#32) and recording `clusters` and
+  `pair_standard_error`.
+- Added repo-wide unstructured prose inventory (`spindle eval distill inventory <repo> [--json]`,
+  schema `spindle.repo-inventory/v1`), sorting agent-facing files by byte size
+  into `stale-artifact`, `mechanically-enforceable`, `restates-code`, and
+  `irreducible-judgment`.
+- Added deterministic blinded diff/artifact sanitizer
+  (`spindle eval distill blind-diff <path|-> [--token ...] [--json]`, schema
+  `spindle.blinded-artifact/v1`) stripping SHAs, refs, metadata headers, and
+  caller-supplied tokens before judging.
+- Added transcript file-read / leak audit
+  (`spindle eval distill audit-reads <transcript|-> [--expected ...] [--offered ...] [--json]`,
+  schema `spindle.transcript-read-audit/v1`) and optional `opened_files`
+  aggregation in `minimalism.run_evaluation()` receipts.
+
 ## [0.8.3] - 2026-12-04
 
 - Evaluation split summaries cluster the standard error by case when a split
