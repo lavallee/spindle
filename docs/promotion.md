@@ -119,7 +119,8 @@ interrupted run still leaves a record. It holds:
 `revert` is the exact command that undoes the promotion. It is
 `spindle lab revert <promotion_id> --reason ...`, which runs
 `revert_control_plane` (for example `spindle release <lease> --repo ...
---harness ...`) and records who reverted it and why.
+--harness ...`) and records who reverted it and why. The actor is `--actor`
+when given, otherwise `$USER`. Agents on a shared account should pass `--actor`.
 
 ```bash
 spindle lab promotions [--since 7] [--json]

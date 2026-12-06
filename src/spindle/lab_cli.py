@@ -2,7 +2,7 @@
 
     spindle lab promote CANDIDATE.toml [--dry-run] [--regression MANIFEST] [--json]
     spindle lab promotions [--since DAYS] [--json]
-    spindle lab revert PROMOTION_ID --reason TEXT [--json]
+    spindle lab revert PROMOTION_ID --reason TEXT [--actor NAME] [--json]
     spindle lab profiles [--json]
     spindle lab models check [--catalog FILE] [--dry-run] [--json]
     spindle lab retest run [--limit N] [--json]
@@ -95,7 +95,8 @@ def cmd_promotions(args) -> int:
 
 def cmd_revert(args) -> int:
     try:
-        record, code = promotion_mod.revert(args.promotion_id, reason=args.reason)
+        record, code = promotion_mod.revert(args.promotion_id, reason=args.reason,
+                                             actor=args.actor)
     except promotion_mod.PromotionError as exc:
         print(f"revert blocked: {exc}", file=sys.stderr)
         return 2
@@ -230,6 +231,7 @@ def register(sub) -> None:
     sp = labs.add_parser("revert", help="undo a promotion with its recorded command")
     sp.add_argument("promotion_id")
     sp.add_argument("--reason", required=True)
+    sp.add_argument("--actor", help="who is reverting (defaults to $USER)")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_revert)
 

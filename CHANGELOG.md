@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- `spindle lab revert` takes `--actor NAME`. Before this, the rollback record
+  always used `$USER`, so an agent reverting on a shared account was recorded
+  as that account's owner.
+
 ## [0.8.3] - 2026-12-04
 
 - Evaluation split summaries cluster the standard error by case when a split
