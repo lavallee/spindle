@@ -7,6 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-06
+
+- Added reusable isolated-worktree ablation runner (`spindle.ablation_runner`
+  and `spindle eval matrix run-case`, #40) wiring `SPINDLE_EVAL_*` coordinates
+  to isolated temporary git worktrees, arm overlays (including `no-skill`
+  stripping), transcript file-read auditing (`audit_transcript_reads`), blinded
+  diff redaction (`blind_diff`), deterministic probe checks, and optional
+  blinded judge scoring.
+
 ## [0.10.0] - 2026-12-06
 
 - Added `opencode` (`~/.config/opencode/AGENTS.md`, override `OPENCODE_CONFIG_DIR`)

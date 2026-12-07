@@ -1,6 +1,6 @@
 [project]
 name = "spindle"
-version = "0.10.0"
+version = "0.11.0"
 description = "Choose, hand over, and track the skills coding agents use: a small house, a pinned catalog, and an evidence-bearing lifecycle and control plane"
 authors = [
     { name = "Marc Lavallee", email = "mlavallee@gmail.com" }
