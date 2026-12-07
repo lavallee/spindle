@@ -39,12 +39,12 @@ HOUSE_SCHEMA = "spindle.house/v1"
 INSTALL_SCHEMA = "spindle.house-install/v1"
 REPO_LOCK_SCHEMA = "spindle.house-lock/v1"
 REPO_LOCK = Path(".spindle") / "house.json"
-HARNESSES = ("claude", "codex", "hermes", "pi", "omp")
+HARNESSES = ("claude", "codex", "hermes", "pi", "omp", "opencode", "antigravity")
 # Harnesses that get the rules block only. Their skill discovery already reads a
-# root another harness's setup fills (Pi reads ~/.agents/skills; omp discovers
-# ~/.claude/skills and ~/.agents/skills), so linking the kernel again would list
-# every kernel skill twice.
-RULES_ONLY = frozenset({"pi", "omp"})
+# root another harness's setup fills (Pi, OpenCode, and Antigravity read
+# ~/.agents/skills; omp discovers ~/.claude/skills and ~/.agents/skills), so
+# linking the kernel again would list every kernel skill twice.
+RULES_ONLY = frozenset({"pi", "omp", "opencode", "antigravity"})
 
 _BEGIN = re.compile(
     r"<!-- spindle:house:begin version=(?P<version>\S+) digest=(?P<digest>\S+) -->"
@@ -340,6 +340,12 @@ def rules_target(harness: str) -> Path:
         return Path(agent_dir) / "AGENTS.md"
     if harness == "omp":
         return home / ".omp" / "agent" / "AGENTS.md"
+    if harness == "opencode":
+        cfg_dir = os.environ.get("OPENCODE_CONFIG_DIR", str(home / ".config" / "opencode"))
+        return Path(cfg_dir) / "AGENTS.md"
+    if harness == "antigravity":
+        gemini_dir = os.environ.get("GEMINI_HOME", str(home / ".gemini"))
+        return Path(gemini_dir) / "GEMINI.md"
     raise HouseError(f"unknown harness {harness!r}")
 
 

@@ -188,6 +188,32 @@ def test_pi_agent_dir_follows_its_environment_variable(estate, monkeypatch):
     assert house.rules_target("pi") == estate / "elsewhere" / "AGENTS.md"
 
 
+def test_opencode_and_antigravity_get_rules_block_only(estate, capsys, monkeypatch):
+    home = estate / "home"
+    (home / ".config" / "opencode").mkdir(parents=True)
+    (home / ".gemini").mkdir(parents=True)
+    assert "opencode" in house.detect_harnesses()
+    assert "antigravity" in house.detect_harnesses()
+    assert main(["house", "setup"]) == 0
+    capsys.readouterr()
+    assert "spindle:house:begin version=1.2.0" in (
+        home / ".config" / "opencode" / "AGENTS.md"
+    ).read_text("utf-8")
+    assert "spindle:house:begin version=1.2.0" in (
+        home / ".gemini" / "GEMINI.md"
+    ).read_text("utf-8")
+    assert main(["house", "status", "--json"]) == 0
+    status = json.loads(capsys.readouterr().out)
+    for harness in ("opencode", "antigravity"):
+        assert status["harnesses"][harness]["rules"]["state"] == "current"
+        assert status["harnesses"][harness]["skills_dir"] is None
+        assert status["harnesses"][harness]["kernel"] == {}
+    monkeypatch.setenv("OPENCODE_CONFIG_DIR", str(estate / "oc"))
+    monkeypatch.setenv("GEMINI_HOME", str(estate / "ag"))
+    assert house.rules_target("opencode") == estate / "oc" / "AGENTS.md"
+    assert house.rules_target("antigravity") == estate / "ag" / "GEMINI.md"
+
+
 def test_status_reports_digests_and_hand_edits_outside_the_block(estate):
     built = house.load()
     target = estate / "home/.codex/AGENTS.md"
