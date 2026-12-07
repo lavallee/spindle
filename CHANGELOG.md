@@ -7,6 +7,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
+- Added `opencode` (`~/.config/opencode/AGENTS.md`, override `OPENCODE_CONFIG_DIR`)
+  and `antigravity` (`~/.gemini/GEMINI.md`, override `GEMINI_HOME`) as rules-only
+  `spindle house` targets (#37), giving both harnesses managed `RULES.md` blocks
+  and drift tracking without duplicating `~/.agents/skills` links.
+
 ## [0.9.0] - 2026-12-06
 
 - `spindle.minimalism._distillation_gate()` now clusters standard errors by
