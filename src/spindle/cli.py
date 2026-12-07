@@ -35,6 +35,7 @@ from . import liaison as liaison_mod
 from . import llm as llm_mod
 from . import materialize as materialize_mod
 from . import maintenance as maintenance_mod
+from . import ablation_runner as ablation_runner_mod
 from . import minimalism as minimalism_mod
 from . import optimize as optimize_mod
 from . import operator as operator_mod
@@ -3898,6 +3899,17 @@ def cmd_matrix_run(args) -> int:
     return 0 if not any(run["status"] == "error" for run in receipt["runs"]) else 2
 
 
+def cmd_matrix_run_case(args) -> int:
+    try:
+        payload = ablation_runner_mod.run_from_env()
+    except (ablation_runner_mod.RunnerError, minimalism_mod.MinimalismError, OSError) as exc:
+        print(f"ablation runner error: {exc}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
+
+
 def cmd_matrix_freshness(args) -> int:
     if args.receipt is None:
         return lab_cli.run_freshness(
@@ -5232,6 +5244,12 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     matrix.add_argument("--receipt")
     matrix.add_argument("--json", action="store_true")
     matrix.set_defaults(func=cmd_matrix_run)
+    matrix = matrix_commands.add_parser(
+        "run-case",
+        help="execute one isolated-worktree ablation case from SPINDLE_EVAL_* env vars",
+    )
+    matrix.add_argument("--json", action="store_true")
+    matrix.set_defaults(func=cmd_matrix_run_case)
     matrix = matrix_commands.add_parser(
         "freshness",
         help="compare a receipt with the complete current coordinate; with no "
