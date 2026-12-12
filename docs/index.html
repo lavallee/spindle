@@ -4,7 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spindle — the right skills for each agent task</title>
-  <meta name="description" content="Spindle keeps a small set of rules and skills always on, a large pinned catalog searched only when a task calls for it, and a judged choice per task whose outcome feeds the next choice. It also vets, leases, and retires skills with exact evidence.">
+  <meta name="description" content="Spindle keeps a small set of rules and skills always on across 7 coding-agent harnesses, a commit-pinned catalog searched only when a task calls for it, and a judged record of whether each skill helped.">
+  <meta property="og:title" content="Spindle — the right skills for each agent task">
+  <meta property="og:description" content="Keep a small house. Find the rest when the work calls for it. Multi-harness rules sync, commit-pinned skill catalog, and evidence-bearing skill lifecycle for coding agents.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lavallee.github.io/spindle/">
+  <meta property="og:site_name" content="Spindle">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Spindle — the right skills for each agent task">
+  <meta name="twitter:description" content="One versioned house of rules across 7 agent harnesses, a commit-pinned skill catalog searched per task, and local usage receipts. Zero third-party execution.">
+  <link rel="alternate" type="text/markdown" href="llms.txt" title="Spindle llms.txt">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237aa2f7' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%237aa2f7'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="lib/artoo-kit/tokens.css">
   <link rel="stylesheet" href="lib/artoo-kit/base.css">
@@ -35,18 +44,84 @@
 
 <main class="article">
   <header class="article-header">
-    <div class="article-kicker">skills for coding agents <span class="badge badge--accent">v0.4</span></div>
+    <div class="article-kicker">skills for coding agents <span class="badge badge--accent">v0.11.0</span></div>
     <h1 class="article-title">Keep a small house. Find the rest when the work calls for it.</h1>
     <p class="article-dek">Spindle gives every agent you run the same short list
     of rules and skills, a large catalog of pinned skills it searches only when a
     task needs one, and a record of whether each skill actually helped.</p>
+
+    <div class="cmd-hero" aria-label="Quick command bar">
+      <div class="cmd-presets" role="tablist" aria-label="Command presets">
+        <button class="cmd-preset" type="button" role="tab" aria-selected="true" data-cmd='spindle find "reproduce a flaky test before editing code"'>spindle find</button>
+        <button class="cmd-preset" type="button" role="tab" aria-selected="false" data-cmd="spindle doctor --json">spindle doctor</button>
+        <button class="cmd-preset" type="button" role="tab" aria-selected="false" data-cmd='uv tool install "git+https://github.com/lavallee/spindle@v0.11.0"'>install v0.11.0</button>
+      </div>
+      <div class="cmd-box">
+        <code><span class="p">$</span><span id="hero-cmd">spindle find "reproduce a flaky test before editing code"</span></code>
+        <button id="hero-copy" class="cmd-copy" type="button">Copy</button>
+      </div>
+    </div>
+
     <div class="meta-row">
-      <span>Claude Code, Codex, Hermes</span>
+      <span>7 native harnesses</span>
       <span>any runtime that can read a file</span>
       <span>nothing third-party is executed</span>
-      <span>MIT licensed</span>
+      <span><a href="llms.txt">llms.txt</a> · <a href="bundle.md">bundle.md</a> · <a href="https://github.com/lavallee/spindle/blob/main/CHANGELOG.md">changelog</a></span>
     </div>
   </header>
+
+  <section aria-label="Interactive CLI preview">
+    <div class="terminal" id="cli-preview">
+      <div class="terminal-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <div class="term-tabs" role="tablist" aria-label="Spindle CLI outputs">
+          <button class="term-tab" type="button" role="tab" aria-selected="true" data-tab="find">find</button>
+          <button class="term-tab" type="button" role="tab" aria-selected="false" data-tab="use">use</button>
+          <button class="term-tab" type="button" role="tab" aria-selected="false" data-tab="report">report</button>
+          <button class="term-tab" type="button" role="tab" aria-selected="false" data-tab="doctor">doctor --json</button>
+        </div>
+        <button class="term-copy" id="term-copy" type="button">Copy</button>
+      </div>
+
+      <div class="term-panel" data-panel="find">
+<pre><code><span class="c"># keyless lexical shortlist on a starter house (or add --judge somm for calibrated scoring)</span>
+<span class="p">$</span> spindle find "reproduce a flaky test before editing code"
+<span class="o">(no judge configured; ranked by text match only)
+*  --  1.00  local/debug-systematically         Use when a test fails, a bug report arrives, or behavior is unexpected. Find the root cause before p
+
+sel_d2a824a42e1e: shortlist by text match only; judge the descriptions yourself, then `spindle use &lt;ref&gt;`</span></code></pre>
+      </div>
+
+      <div class="term-panel" data-panel="use" hidden>
+<pre><code><span class="c"># hand over the exact SKILL.md path to read on demand — no install, no reload</span>
+<span class="p">$</span> spindle use local/debug-systematically
+<span class="o">~/src/my-skills/house/skills/catalog/debug-systematically/SKILL.md</span></code></pre>
+      </div>
+
+      <div class="term-panel" data-panel="report" hidden>
+<pre><code><span class="c"># close the feedback loop into ~/.spindle/usage.jsonl so future rankings learn</span>
+<span class="p">$</span> spindle report --outcome accepted --helped local/debug-systematically
+<span class="ok">recorded accepted for named skills</span></code></pre>
+      </div>
+
+      <div class="term-panel" data-panel="doctor" hidden>
+<pre><code><span class="c"># fast, read-only diagnostics across runtime, detected harnesses, rules digest, and catalog index</span>
+<span class="p">$</span> spindle doctor --json
+<span class="o">{
+  "schema": "spindle.doctor/v1",
+  "status": "ok",
+  "ok": true,
+  "environment": { "spindle_version": "0.11.0", "python_version": "3.14.6", "spindle_home": "~/.spindle" },
+  "checks": [
+    { "name": "runtime",   "status": "ok", "summary": "spindle 0.11.0 on Python 3.14.6" },
+    { "name": "harnesses", "status": "ok", "summary": "7 detected (claude, codex, hermes, pi, omp, opencode, antigravity)" },
+    { "name": "house",     "status": "ok", "summary": "v0.2.0 sha256:9ddcd1e7e68746e7 (7/7 harnesses current)" },
+    { "name": "catalog",   "status": "ok", "summary": "295 skill(s) indexed from 8 source(s)" }
+  ]
+}</span></code></pre>
+      </div>
+    </div>
+  </section>
 
   <p class="lead">Skills are instruction files an agent loads to do a kind of
   work well. Good ones are everywhere now: your own, your team's, and public
@@ -76,43 +151,111 @@
       <span class="mod">find · use · brief · report</span></div>
   </div>
 
-  <h2>Two minutes in</h2>
-  <div class="terminal">
-    <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name">bash</span></div>
-<pre><code><span class="c"># install the CLI, then point this machine at your house</span>
-<span class="p">$</span> uv tool install "git+https://github.com/lavallee/spindle@v0.8.3"
-<span class="p">$</span> spindle house init ~/src/my-skills/house
-<span class="p">$</span> spindle house setup                <span class="c"># rules + kernel into every harness found</span>
-<span class="p">$</span> spindle catalog sync               <span class="c"># export pinned sources, build the index</span>
+  <h2>7-harness compatibility matrix</h2>
+  <p><code>spindle house setup</code> writes managed rule blocks into every detected harness without touching text outside the block, and links kernel skills where a harness owns a native root.</p>
 
-<span class="c"># during work: what would help with this task?</span>
-<span class="p">$</span> spindle find "vet a benchmark result before reporting the speedup"
-<span class="o">* 0.88  upstream/benchmark-checklist   Vet a perf measurement before you report it
-  0.46  upstream/verification          Use before claiming work is complete</span>
-<span class="p">$</span> spindle use upstream/benchmark-checklist      <span class="c"># prints the SKILL.md path to read</span>
-<span class="p">$</span> spindle report --outcome accepted --helped upstream/benchmark-checklist</code></pre>
-  </div>
+  <table class="matrix-table">
+    <thead>
+      <tr>
+        <th>Harness</th>
+        <th>House Rules File</th>
+        <th>Kernel Skills Root</th>
+        <th>On-Demand (<code>find</code> / <code>use</code>)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Claude Code</strong></td>
+        <td><code>~/.claude/CLAUDE.md</code></td>
+        <td><code>~/.claude/skills/</code> · <code>&lt;repo&gt;/.claude/skills/</code></td>
+        <td><span class="pill-ok">by path + plugin</span></td>
+      </tr>
+      <tr>
+        <td><strong>Codex</strong></td>
+        <td><code>~/.codex/AGENTS.md</code></td>
+        <td><code>~/.agents/skills/</code> · <code>&lt;repo&gt;/.agents/skills/</code></td>
+        <td><span class="pill-ok">by path + plugin</span></td>
+      </tr>
+      <tr>
+        <td><strong>Hermes</strong></td>
+        <td><code>~/.hermes/SOUL.md</code></td>
+        <td><code>~/.hermes/skills/spindle/</code></td>
+        <td><span class="pill-ok">by path</span></td>
+      </tr>
+      <tr>
+        <td><strong>Pi</strong></td>
+        <td><code>~/.pi/agent/AGENTS.md</code></td>
+        <td><span class="pill-muted">rules only (reads ~/.agents/skills/)</span></td>
+        <td><span class="pill-ok">by path</span></td>
+      </tr>
+      <tr>
+        <td><strong>OMP</strong></td>
+        <td><code>~/.omp/agent/AGENTS.md</code></td>
+        <td><span class="pill-muted">rules only (reads Claude + Codex roots)</span></td>
+        <td><span class="pill-ok">by path</span></td>
+      </tr>
+      <tr>
+        <td><strong>OpenCode</strong></td>
+        <td><code>~/.config/opencode/AGENTS.md</code></td>
+        <td><span class="pill-muted">rules only (reads ~/.agents/skills/)</span></td>
+        <td><span class="pill-ok">by path</span></td>
+      </tr>
+      <tr>
+        <td><strong>Antigravity</strong></td>
+        <td><code>~/.gemini/GEMINI.md</code></td>
+        <td><span class="pill-muted">rules only (reads ~/.agents/skills/)</span></td>
+        <td><span class="pill-ok">by path</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Running Cursor or another file-reading runtime? Any harness that can read a file can consume catalog skills on demand via <code>spindle find</code> and <code>spindle use</code> with zero native setup.</p>
 
-  <div class="article-mrow">
-    <p>The first column is the judge's probability that the skill would
-    materially improve the work; a star marks a selection. With no judge
-    configured, <code>find</code> returns a ranked shortlist and says so, and
-    whoever receives it does the judging. Selecting nothing is a valid answer:
-    asking for help renaming a variable returns no skill at all.</p>
-    <aside class="article-marginnote article-marginnote--def">
-      <span class="term">by path</span>
-      An offered skill is a file to read, not an install. Any harness or
-      sandbox that can read files can use it, with no reload and no leftover
-      state.
-    </aside>
-  </div>
+  <h2>Honest comparison</h2>
+  <p>Spindle is a local, file-backed skill selector and rules sync tool. If a simpler mechanism fits your workflow, use it.</p>
+
+  <table class="matrix-table">
+    <thead>
+      <tr>
+        <th>Tool</th>
+        <th>What It Solves</th>
+        <th>Strengths</th>
+        <th>When to Choose It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="is-spindle">
+        <td><strong>Spindle</strong></td>
+        <td>Multi-harness rules sync + commit-pinned on-demand skill selection + usage ledger</td>
+        <td>Keeps always-on context tiny; never executes third-party install code; tracks whether skills helped</td>
+        <td>You use multiple harnesses or dozens of skills and want versioned rules, pinned catalogs, and auditable selection.</td>
+      </tr>
+      <tr>
+        <td><strong><code>skills.sh</code></strong></td>
+        <td>Fast CLI installer for public agent skill packages</td>
+        <td>One-command install into agent directories from public repos</td>
+        <td>You want to grab a handful of community skills quickly into one harness without managing a separate catalog or house.</td>
+      </tr>
+      <tr>
+        <td><strong>Raw <code>AGENTS.md</code></strong></td>
+        <td>Hand-edited project/global instruction file</td>
+        <td>Zero tooling, zero dependencies, completely transparent</td>
+        <td>You only maintain 3–5 stable rules or skills in one harness and rarely sync changes across machines.</td>
+      </tr>
+      <tr>
+        <td><strong><code>pre-commit</code></strong></td>
+        <td>Deterministic Git hook runner for linters and formatters</td>
+        <td>Enforces hard pass/fail checks on commits in CI and locally</td>
+        <td>You need deterministic code/formatting gates rather than natural-language guidance for coding agents. (Pair it with Spindle.)</td>
+      </tr>
+    </tbody>
+  </table>
 
   <h2>Who it is for</h2>
   <div class="card-grid">
     <a class="card" href="house.html">
       <h3>You run several harnesses →</h3>
       <p>Keep one set of house rules and kernel skills, and install them into
-      Claude Code, Codex, and Hermes on every machine from the same directory.</p>
+      Claude Code, Codex, Hermes, Pi, OMP, OpenCode, and Antigravity on every machine from the same directory.</p>
     </a>
     <a class="card" href="catalog.html">
       <h3>You want public skill collections →</h3>
@@ -190,12 +333,70 @@
   </nav>
 
   <footer class="colophon">
-    Spindle chooses, hands over, and tracks agent skills. This site is an
+    Spindle v0.11.0 chooses, hands over, and tracks agent skills. This site is an
     <a href="https://github.com/lavallee/artoo">artoo</a> artifact built with the
     artoo-kit design system.<br>
-    MIT licensed · <a href="https://github.com/lavallee/spindle">github.com/lavallee/spindle</a>
+    MIT licensed · <a href="https://github.com/lavallee/spindle">github.com/lavallee/spindle</a> ·
+    <a href="llms.txt">llms.txt</a> · <a href="bundle.md">bundle.md</a>
   </footer>
 </main>
 <script src="lib/artoo-kit/kit.js"></script>
+<script>
+(() => {
+  // Hero command presets + copy
+  const heroCmd = document.getElementById('hero-cmd');
+  const heroCopy = document.getElementById('hero-copy');
+  document.querySelectorAll('.cmd-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cmd-preset').forEach(b => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      heroCmd.textContent = btn.dataset.cmd;
+    });
+  });
+  if (heroCopy) {
+    heroCopy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(heroCmd.textContent);
+        heroCopy.textContent = 'Copied';
+        heroCopy.classList.add('copied');
+        setTimeout(() => { heroCopy.textContent = 'Copy'; heroCopy.classList.remove('copied'); }, 1500);
+      } catch {
+        heroCopy.textContent = 'Select & copy';
+      }
+    });
+  }
+
+  // Tabbed terminal preview
+  const tabCommands = {
+    find: 'spindle find "reproduce a flaky test before editing code"',
+    use: 'spindle use local/debug-systematically',
+    report: 'spindle report --outcome accepted --helped local/debug-systematically',
+    doctor: 'spindle doctor --json',
+  };
+  let activeTab = 'find';
+  const termCopy = document.getElementById('term-copy');
+  document.querySelectorAll('.term-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.term-tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      document.querySelectorAll('.term-panel').forEach(p => {
+        p.hidden = p.dataset.panel !== activeTab;
+      });
+    });
+  });
+  if (termCopy) {
+    termCopy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(tabCommands[activeTab] || '');
+        termCopy.textContent = 'Copied';
+        termCopy.classList.add('copied');
+        setTimeout(() => { termCopy.textContent = 'Copy'; termCopy.classList.remove('copied'); }, 1500);
+      } catch {
+        termCopy.textContent = 'Select & copy';
+      }
+    });
+  }
+})();
+</script>
 </body>
 </html>

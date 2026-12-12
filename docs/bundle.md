@@ -5,11 +5,53 @@
 
 <!-- https://lavallee.github.io/spindle/index.html -->
 
-skills for coding agents v0.4
+skills for coding agents v0.11.0
 
 ## Keep a small house. Find the rest when the work calls for it.
 
 Spindle gives every agent you run the same short list of rules and skills, a large catalog of pinned skills it searches only when a task needs one, and a record of whether each skill actually helped.
+
+spindle find spindle doctor install v0.11.0
+
+`$spindle find "reproduce a flaky test before editing code"` Copy
+
+```text
+# keyless lexical shortlist on a starter house (or add --judge somm for calibrated scoring)
+$ spindle find "reproduce a flaky test before editing code"
+(no judge configured; ranked by text match only)
+*  --  1.00  local/debug-systematically         Use when a test fails, a bug report arrives, or behavior is unexpected. Find the root cause before p
+
+sel_d2a824a42e1e: shortlist by text match only; judge the descriptions yourself, then `spindle use <ref>`
+```
+
+```text
+# hand over the exact SKILL.md path to read on demand — no install, no reload
+$ spindle use local/debug-systematically
+~/src/my-skills/house/skills/catalog/debug-systematically/SKILL.md
+```
+
+```text
+# close the feedback loop into ~/.spindle/usage.jsonl so future rankings learn
+$ spindle report --outcome accepted --helped local/debug-systematically
+recorded accepted for named skills
+```
+
+```text
+# fast, read-only diagnostics across runtime, detected harnesses, rules digest, and catalog index
+$ spindle doctor --json
+{
+  "schema": "spindle.doctor/v1",
+  "status": "ok",
+  "ok": true,
+  "environment": { "spindle_version": "0.11.0", "python_version": "3.14.6", "spindle_home": "~/.spindle" },
+  "checks": [
+    { "name": "runtime",   "status": "ok", "summary": "spindle 0.11.0 on Python 3.14.6" },
+    { "name": "harnesses", "status": "ok", "summary": "7 detected (claude, codex, hermes, pi, omp, opencode, antigravity)" },
+    { "name": "house",     "status": "ok", "summary": "v0.2.0 sha256:9ddcd1e7e68746e7 (7/7 harnesses current)" },
+    { "name": "catalog",   "status": "ok", "summary": "295 skill(s) indexed from 8 source(s)" }
+  ]
+}
+```
 
 Skills are instruction files an agent loads to do a kind of work well. Good ones are everywhere now: your own, your team's, and public collections with hundreds each. Installing all of them makes agents worse. A harness shows the model every installed skill's name and description, and the model picks less accurately as that list grows. Spindle splits the list in two: a few skills that are always on, and everything else, which is searched, judged, and handed over only for the task at hand.
 
@@ -33,32 +75,36 @@ For each task, rank the catalog, let a judge decide whether any skill would mate
 
 find · use · brief · report
 
-### Two minutes in
+### 7-harness compatibility matrix
 
-```text
-# install the CLI, then point this machine at your house
-$ uv tool install "git+https://github.com/lavallee/spindle@v0.8.3"
-$ spindle house init ~/src/my-skills/house
-$ spindle house setup                # rules + kernel into every harness found
-$ spindle catalog sync               # export pinned sources, build the index
+`spindle house setup` writes managed rule blocks into every detected harness without touching text outside the block, and links kernel skills where a harness owns a native root.
+| Harness | House Rules File | Kernel Skills Root | On-Demand (`find` / `use`) |
+| --- | --- | --- | --- |
+| **Claude Code** | `~/.claude/CLAUDE.md` | `~/.claude/skills/` · `<repo>/.claude/skills/` | by path + plugin |
+| **Codex** | `~/.codex/AGENTS.md` | `~/.agents/skills/` · `<repo>/.agents/skills/` | by path + plugin |
+| **Hermes** | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` | by path |
+| **Pi** | `~/.pi/agent/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
+| **OMP** | `~/.omp/agent/AGENTS.md` | rules only (reads Claude + Codex roots) | by path |
+| **OpenCode** | `~/.config/opencode/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
+| **Antigravity** | `~/.gemini/GEMINI.md` | rules only (reads ~/.agents/skills/) | by path |
 
-# during work: what would help with this task?
-$ spindle find "vet a benchmark result before reporting the speedup"
-* 0.88  upstream/benchmark-checklist   Vet a perf measurement before you report it
-  0.46  upstream/verification          Use before claiming work is complete
-$ spindle use upstream/benchmark-checklist      # prints the SKILL.md path to read
-$ spindle report --outcome accepted --helped upstream/benchmark-checklist
-```
+Running Cursor or another file-reading runtime? Any harness that can read a file can consume catalog skills on demand via `spindle find` and `spindle use` with zero native setup.
 
-The first column is the judge's probability that the skill would materially improve the work; a star marks a selection. With no judge configured, `find` returns a ranked shortlist and says so, and whoever receives it does the judging. Selecting nothing is a valid answer: asking for help renaming a variable returns no skill at all.
+### Honest comparison
 
-**by path:** An offered skill is a file to read, not an install. Any harness or sandbox that can read files can use it, with no reload and no leftover state.
+Spindle is a local, file-backed skill selector and rules sync tool. If a simpler mechanism fits your workflow, use it.
+| Tool | What It Solves | Strengths | When to Choose It |
+| --- | --- | --- | --- |
+| **Spindle** | Multi-harness rules sync + commit-pinned on-demand skill selection + usage ledger | Keeps always-on context tiny; never executes third-party install code; tracks whether skills helped | You use multiple harnesses or dozens of skills and want versioned rules, pinned catalogs, and auditable selection. |
+| **`skills.sh`** | Fast CLI installer for public agent skill packages | One-command install into agent directories from public repos | You want to grab a handful of community skills quickly into one harness without managing a separate catalog or house. |
+| **Raw `AGENTS.md`** | Hand-edited project/global instruction file | Zero tooling, zero dependencies, completely transparent | You only maintain 3–5 stable rules or skills in one harness and rarely sync changes across machines. |
+| **`pre-commit`** | Deterministic Git hook runner for linters and formatters | Enforces hard pass/fail checks on commits in CI and locally | You need deterministic code/formatting gates rather than natural-language guidance for coding agents. (Pair it with Spindle.) |
 
 ### Who it is for
 
 #### You run several harnesses →
 
-Keep one set of house rules and kernel skills, and install them into Claude Code, Codex, and Hermes on every machine from the same directory.
+Keep one set of house rules and kernel skills, and install them into Claude Code, Codex, Hermes, Pi, OMP, OpenCode, and Antigravity on every machine from the same directory.
 
 #### You want public skill collections →
 
