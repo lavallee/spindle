@@ -22,6 +22,7 @@ from . import chippability as chippability_mod
 from . import conformance as conformance_mod
 from . import custody as custody_mod
 from . import distributions as distributions_mod
+from . import doctor as doctor_mod
 from . import doctrine as doctrine_mod
 from . import evaluation as evaluation_mod
 from . import hooks as hooks_mod
@@ -2435,6 +2436,17 @@ def cmd_diff_effective(args) -> int:
     else:
         _print_inventory(inventory, diff_only=True)
     return 2 if args.strict and inventory.blocking_entries() else 0
+
+
+def cmd_doctor(args) -> int:
+    if args.startup or args.reconcile_owned:
+        return cmd_doctor_startup(args)
+    report = doctor_mod.run_diagnostics()
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        print(doctor_mod.format_report(report))
+    return 0 if report["ok"] else 1
 
 
 def cmd_doctor_startup(args) -> int:
@@ -4943,7 +4955,8 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     sp.set_defaults(func=cmd_diff_effective)
 
     sp = sub.add_parser(
-        "doctor", help="verify startup skill state and optionally reconcile owned drift"
+        "doctor",
+        help="run fast read-only local diagnostics (or --startup for startup skill audit)",
     )
     sp.add_argument(
         "--startup",
@@ -4963,7 +4976,7 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     )
     sp.add_argument("--dry-run", action="store_true")
     sp.add_argument("--json", action="store_true")
-    sp.set_defaults(func=cmd_doctor_startup)
+    sp.set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("unbind", help="remove a surface's materialized skills")
     sp.add_argument("repo", help="path to the target repo/surface checkout")

@@ -16,6 +16,16 @@ or retire with custody.
 same content as [`llms.txt`](https://lavallee.github.io/spindle/llms.txt) or one
 file, [`bundle.md`](https://lavallee.github.io/spindle/bundle.md).
 
+## Core workflow
+
+| Verb | Command | What it does |
+| --- | --- | --- |
+| `house` | `spindle house setup` | Syncs always-on rules and kernel skills across your installed harnesses. |
+| `find` | `spindle find "<task>"` | Ranks commit-pinned catalog skills for the current task (keyless lexical by default, or judged). |
+| `use` | `spindle use <source>/<skill>` | Hands over the skill's `SKILL.md` path to read on demand without installing it. |
+| `report` | `spindle report --outcome accepted --helped <ref>` | Logs whether a skill helped or hurt so future rankings improve. |
+| `doctor` | `spindle doctor [--json]` | Runs fast, read-only diagnostics on runtime, detected harnesses, house-rules digest sync, and catalog index. |
+
 ## Why
 
 A harness shows the model the name and description of every installed skill and
