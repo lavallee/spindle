@@ -5,100 +5,52 @@
 
 <!-- https://lavallee.github.io/spindle/index.html -->
 
-skills for coding agents v0.11.0
-
-## Keep a small house. Find the rest when the work calls for it.
-
-Spindle gives every agent you run the same short list of rules and skills, a large catalog of pinned skills it searches only when a task needs one, and a record of whether each skill actually helped.
-
-spindle find spindle doctor install v0.11.0
-
-`$spindle find "reproduce a flaky test before editing code"` Copy
-
-```text
-# keyless lexical shortlist on a starter house (or add --judge somm for calibrated scoring)
-$ spindle find "reproduce a flaky test before editing code"
-(no judge configured; ranked by text match only)
-*  --  1.00  local/debug-systematically         Use when a test fails, a bug report arrives, or behavior is unexpected. Find the root cause before p
-
-sel_d2a824a42e1e: shortlist by text match only; judge the descriptions yourself, then `spindle use <ref>`
-```
-
-```text
-# hand over the exact SKILL.md path to read on demand — no install, no reload
-$ spindle use local/debug-systematically
-~/src/my-skills/house/skills/catalog/debug-systematically/SKILL.md
-```
-
-```text
-# close the feedback loop into ~/.spindle/usage.jsonl so future rankings learn
-$ spindle report --outcome accepted --helped local/debug-systematically
-recorded accepted for named skills
-```
-
-```text
-# fast, read-only diagnostics across runtime, detected harnesses, rules digest, and catalog index
-$ spindle doctor --json
-{
-  "schema": "spindle.doctor/v1",
-  "status": "ok",
-  "ok": true,
-  "environment": { "spindle_version": "0.11.0", "python_version": "3.14.6", "spindle_home": "~/.spindle" },
-  "checks": [
-    { "name": "runtime",   "status": "ok", "summary": "spindle 0.11.0 on Python 3.14.6" },
-    { "name": "harnesses", "status": "ok", "summary": "7 detected (claude, codex, hermes, pi, omp, opencode, antigravity)" },
-    { "name": "house",     "status": "ok", "summary": "v0.2.0 sha256:9ddcd1e7e68746e7 (7/7 harnesses current)" },
-    { "name": "catalog",   "status": "ok", "summary": "295 skill(s) indexed from 8 source(s)" }
-  ]
-}
-```
-
-Skills are instruction files an agent loads to do a kind of work well. Good ones are everywhere now: your own, your team's, and public collections with hundreds each. Installing all of them makes agents worse. A harness shows the model every installed skill's name and description, and the model picks less accurately as that list grows. Spindle splits the list in two: a few skills that are always on, and everything else, which is searched, judged, and handed over only for the task at hand.
-
 ### Three parts
 
-##### The house
+Skills are instruction files an agent loads to do a kind of work well. Installing hundreds of them makes agents worse because a harness shows every installed skill's description on every turn. Spindle splits the list in two: a small house that is always on, and everything else, which is searched, judged, and handed over only for the task at hand.
 
-One versioned directory of rules every harness loads and a small kernel of skills linked into every harness. Install it per machine with one command; projects opt into named patterns.
+#### 01 · The house
 
-spindle house
+`spindle house`
 
-##### The catalog
+One versioned directory of rules every harness loads and a small kernel of skills linked into every harness. Install it per machine with `spindle house setup`; projects opt into named patterns.
 
-Skill sources pinned to exact commits, indexed without running anything in them. Hundreds of skills stay available and none of them crowd the model's list.
+#### 02 · The catalog
 
-spindle catalog
+`spindle catalog`
 
-##### Choose and learn
+Skill sources pinned to exact commits, indexed without running anything in them. Hundreds of skills stay available and none of them crowd the model's always-on list.
+
+#### 03 · Choose and learn
+
+`find` · `use` · `brief` · `report`
 
 For each task, rank the catalog, let a judge decide whether any skill would materially help, hand it over by path, then record how the work was judged. The next choice uses that record.
-
-find · use · brief · report
 
 ### 7-harness compatibility matrix
 
 `spindle house setup` writes managed rule blocks into every detected harness without touching text outside the block, and links kernel skills where a harness owns a native root.
 | Harness | House Rules File | Kernel Skills Root | On-Demand (`find` / `use`) |
 | --- | --- | --- | --- |
-| **Claude Code** | `~/.claude/CLAUDE.md` | `~/.claude/skills/` · `<repo>/.claude/skills/` | by path + plugin |
-| **Codex** | `~/.codex/AGENTS.md` | `~/.agents/skills/` · `<repo>/.agents/skills/` | by path + plugin |
-| **Hermes** | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` | by path |
-| **Pi** | `~/.pi/agent/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
-| **OMP** | `~/.omp/agent/AGENTS.md` | rules only (reads Claude + Codex roots) | by path |
-| **OpenCode** | `~/.config/opencode/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
-| **Antigravity** | `~/.gemini/GEMINI.md` | rules only (reads ~/.agents/skills/) | by path |
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` · `<repo>/.claude/skills/` | by path + plugin |
+| Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` · `<repo>/.agents/skills/` | by path + plugin |
+| Hermes | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` | by path |
+| Pi | `~/.pi/agent/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
+| OMP | `~/.omp/agent/AGENTS.md` | rules only (reads Claude + Codex roots) | by path |
+| OpenCode | `~/.config/opencode/AGENTS.md` | rules only (reads ~/.agents/skills/) | by path |
+| Antigravity | `~/.gemini/GEMINI.md` | rules only (reads ~/.agents/skills/) | by path |
 
-Running Cursor or another file-reading runtime? Any harness that can read a file can consume catalog skills on demand via `spindle find` and `spindle use` with zero native setup.
+**Other runtimes:** Running Cursor or another file-reading runtime? Any harness that can read a file can consume catalog skills on demand via `spindle find` and `spindle use` with zero native setup.
 
 ### Honest comparison
 
 Spindle is a local, file-backed skill selector and rules sync tool. If a simpler mechanism fits your workflow, use it.
 | Tool | What It Solves | Strengths | When to Choose It |
 | --- | --- | --- | --- |
-| **Spindle** | Multi-harness rules sync + commit-pinned on-demand skill selection + usage ledger | Keeps always-on context tiny; never executes third-party install code; tracks whether skills helped | You use multiple harnesses or dozens of skills and want versioned rules, pinned catalogs, and auditable selection. |
-| **`skills.sh`** | Fast CLI installer for public agent skill packages | One-command install into agent directories from public repos | You want to grab a handful of community skills quickly into one harness without managing a separate catalog or house. |
-| **Raw `AGENTS.md`** | Hand-edited project/global instruction file | Zero tooling, zero dependencies, completely transparent | You only maintain 3–5 stable rules or skills in one harness and rarely sync changes across machines. |
-| **`pre-commit`** | Deterministic Git hook runner for linters and formatters | Enforces hard pass/fail checks on commits in CI and locally | You need deterministic code/formatting gates rather than natural-language guidance for coding agents. (Pair it with Spindle.) |
+| Spindle | Multi-harness rules sync + commit-pinned on-demand skill selection + usage ledger | Keeps always-on context tiny; never executes third-party install code; tracks whether skills helped | You use multiple harnesses or dozens of skills and want versioned rules, pinned catalogs, and auditable selection. |
+| `skills.sh` | Fast CLI installer for public agent skill packages | One-command install into agent directories from public repos | You want to grab a handful of community skills quickly into one harness without managing a separate catalog or house. |
+| Raw `AGENTS.md` | Hand-edited project/global instruction file | Zero tooling, zero dependencies, completely transparent | You only maintain 3–5 stable rules or skills in one harness and rarely sync changes across machines. |
+| `pre-commit` | Deterministic Git hook runner for linters and formatters | Enforces hard pass/fail checks on commits in CI and locally | You need deterministic code/formatting gates rather than natural-language guidance for coding agents. (Pair it with Spindle.) |
 
 ### Who it is for
 
@@ -120,33 +72,33 @@ Inspect it without running it, try it in a disposable session, lease it, and ado
 
 ### What makes it different
 
-**Selection is judged**
+#### Selection is judged
 
 Text search finds the neighbourhood but cannot tell "relevant" from "shares words with the task". A judge model gives a calibrated yes-or-no per candidate, and an optional expander turns a commission into the phrases a skill description would use.
 
-**Outcomes close the loop**
+#### Outcomes close the loop
 
 Every offer, read, and graded outcome lands in a local ledger. Skills that keep helping rise; skills that keep getting rejected sink. Reviewers can see what guidance a producer was given.
 
-**Pins, not floating installs**
+#### Pins, not floating installs
 
 A source is a full commit. Moving the pin shows the skills added, changed, and removed, and any new network, credential, or shell indicators, before you accept it as a reviewed diff.
 
-**Nothing third-party runs**
+#### Nothing third-party runs
 
 Sources are exported without hooks, install scripts, or package managers. Spindle reads skill text; it never executes a catalog skill's code.
 
-**Your rules travel**
+#### Your rules travel
 
 House rules land in a managed block of each harness's always-loaded instruction file. Text outside the block is never touched, and a project can embed the rules for environments that never run setup.
 
-A skill should earn its place in the context, task by task, with a record of whether it helped.The always-on list stays short so both it and the long tail stay useful.
+**Design principle:** A skill should earn its place in the context, task by task, with a record of whether it helped. The always-on list stays short so both it and the long tail stay useful.
 
 ### Deeper: the vetting lifecycle
 
 Some skills belong in a harness's native list, or need more care than a file read: a skill with scripts, a team-wide default, a skill under evaluation. For those, Spindle keeps the full lifecycle it started with: `inspect` explains a package without executing it, `try` opens one disposable session, `borrow` grants an expiring lease, startup verifies the exact desired set, and only `adopt` creates lasting custody. Paired evaluations decide whether a skill improves held-out work. See the lifecycle and evaluation.
 
-**for your agent:** Agents can read this site as llms.txt or as one file, bundle.md, generated from these pages.
+**For your agent:** Agents can read this site as llms.txt or as one file, bundle.md, generated from these pages.
 
 ---
 

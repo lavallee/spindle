@@ -42,11 +42,16 @@ PRIVATE_PATTERNS = [
 ]
 
 # These exact public distribution identifiers are part of the supported install
-# contract. Keep the exception narrow so internal names do not become general
-# public vocabulary again.
+# and public Admiralty OSS brochure contract. Keep the exception narrow so
+# internal names do not become general public vocabulary again.
 PUBLIC_DISTRIBUTION_IDENTIFIERS = (
     "ly" + "ra-" + "fo" + "rge/marketplace",
     "spindle@" + "ly" + "ra-" + "fo" + "rge",
+    "ly" + "ra-" + "fo" + "rge-favicon.svg",
+    "ly" + "ra-" + "fo" + "rge.com",
+    "Ly" + "ra " + "Fo" + "rge OSS",
+    "Ly" + "ra " + "Fo" + "rge open-source tools",
+    "Fo" + "rge hero/header ground",
 )
 
 

@@ -44,6 +44,24 @@ def nav_html(current: str) -> str:
         f'    <a href="{name}"{current_mark if name == current else ""}>{label}</a>'
         for name, label, _title in PAGES
     )
+    if current == "index.html":
+        return (
+            "<!-- nav:begin -->\n"
+            '<nav class="adm-nav" aria-label="Primary">\n'
+            '  <a class="adm-brand" href="index.html">\n'
+            '    <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">\n'
+            '    <span class="adm-brand-name">spindle</span>\n'
+            '    <span class="adm-ver">v0.11.0</span>\n'
+            "  </a>\n"
+            '  <div class="adm-nav-links">\n'
+            f"{links}\n"
+            '    <a href="https://github.com/lavallee/spindle">GitHub</a>\n'
+            '    <button type="button" class="adm-theme-btn" id="theme-toggle" '
+            'aria-label="Toggle color theme">Dark</button>\n'
+            "  </div>\n"
+            "</nav>\n"
+            "<!-- nav:end -->"
+        )
     return (
         "<!-- nav:begin -->\n"
         '<nav class="site-nav">\n'
