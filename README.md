@@ -30,6 +30,12 @@ the list. For each task, search narrows the catalog, a judge decides whether any
 candidate would materially help, and the agent gets a path to read. The outcome
 is recorded against the skill, so the next choice is better informed.
 
+## When not to use Spindle
+
+- **You only use 3–5 stable skills in one harness.** Copying those files into `~/.claude/skills/` or `~/.agents/skills/` directly is simpler than managing a house and catalog.
+- **You want a generic Python or Node package manager.** Spindle indexes and hands over agent skill text (`SKILL.md` and companion references); it never runs install scripts, hooks, or untrusted candidate code.
+- **You expect a hosted marketplace or SaaS control plane.** Spindle is a local, file-backed CLI whose state lives in git-tracked house directories and `~/.spindle/`.
+
 ## Install
 
 ```bash
@@ -68,16 +74,25 @@ house/
 ```bash
 spindle house init ~/src/my-skills/house   # a new or empty path gets a starter house
 spindle house setup --dry-run
-spindle house setup            # Claude Code, Codex, Hermes, Pi and omp, as found
+spindle house setup            # Claude Code, Codex, Hermes, Pi, omp, OpenCode, Antigravity
 spindle house status
 spindle house update           # pull, reinstall, rebuild the catalog (for a timer)
 ```
 
+Sample output after `house init` and `house setup --harness claude`:
+
+```text
+house v0.1.0 sha256:436160b162e0d492 at ~/src/my-skills/house
+  claude  rules current v0.1.0; kernel 0/0 linked; 0 skills always on; 0 dead links
+```
+
 `setup` writes `RULES.md` into a managed block of each harness's always-loaded
 instruction file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
-`~/.hermes/SOUL.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`) and
-links each kernel skill into its skill directory (Pi and omp get rules only:
-they already read `~/.agents/skills` or `~/.claude/skills`). Text
+`~/.hermes/SOUL.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`,
+`~/.config/opencode/AGENTS.md`, `~/.gemini/GEMINI.md`) and
+links each kernel skill into its skill directory (Pi, omp, OpenCode, and
+Antigravity get rules only: they already read `~/.agents/skills` or
+`~/.claude/skills`). Text
 outside the block is never touched, and links it did not create are reported,
 not replaced.
 
@@ -104,10 +119,19 @@ include = ["plugins/upstream/skills/*"]
 
 ```bash
 spindle catalog sync                       # export pinned sources, index them
-spindle find "vet a benchmark before reporting the speedup"
-spindle use upstream/benchmark-checklist   # prints the SKILL.md path to read
-spindle report --outcome accepted --helped upstream/benchmark-checklist
+spindle find "reproduce a flaky test before editing code"
+spindle use local/debug-systematically     # prints the SKILL.md path to read
+spindle report --outcome accepted --helped local/debug-systematically
 spindle catalog update upstream            # what a newer commit would change
+```
+
+Sample `spindle find` output on a fresh starter house (keyless lexical ranking):
+
+```text
+(no judge configured; ranked by text match only)
+*  --  1.00  local/debug-systematically         Use when a test fails, a bug report arrives, or behavior is unexpected. Find the root cause before p
+
+sel_1c248ad1f32c: shortlist by text match only; judge the descriptions yourself, then `spindle use <ref>`
 ```
 
 Sources are exported without hooks, install scripts, or package managers;
@@ -178,6 +202,8 @@ whether a skill improves held-out work before it is promoted.
 | Hermes | `~/.hermes/SOUL.md` | `~/.hermes/skills/spindle/` |
 | pi | `~/.pi/agent/AGENTS.md` | `<repo>/.pi/skills/` (house kernel: none, reads `~/.agents/skills/`) |
 | omp | `~/.omp/agent/AGENTS.md` | house kernel: none, reads the Claude and Codex roots |
+| OpenCode | `~/.config/opencode/AGENTS.md` | house kernel: none, reads `~/.agents/skills/` |
+| Antigravity | `~/.gemini/GEMINI.md` | house kernel: none, reads `~/.agents/skills/` |
 
 Hermes discovers skills only under its global `~/.hermes/skills/` tree, so
 Spindle writes to its own `spindle/` category there (override with
@@ -206,7 +232,7 @@ bound for Hermes from different repositories share that namespace.
 - [Adapter compatibility](docs/adapter-compatibility.md),
   [organization policy](docs/organization-policy.md), and
   [state custody](docs/migration-and-recovery.md).
-- [Vision](VISION.md), [roadmap](ROADMAP.md), and [changelog](CHANGELOG.md).
+- [Vision](VISION.md), [roadmap](ROADMAP.md), [examples](examples/README.md), and [changelog](CHANGELOG.md).
 
 ## Pluggable sinks
 

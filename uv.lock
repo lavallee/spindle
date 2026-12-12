@@ -272,7 +272,6 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "sample-planning", marker = "extra == 'dev'", editable = "examples/spindle-sample/packages/sample-planning" },
     { name = "spindle-sample", marker = "extra == 'dev'", editable = "examples/spindle-sample/distributions/spindle-sample" },
-    { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0" },
 ]
 provides-extras = ["dev"]
 

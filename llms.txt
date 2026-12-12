@@ -1,0 +1,65 @@
+# Spindle (v0.11.0)
+
+> Spindle chooses, hands over, and tracks the skills coding agents use. A house
+> keeps a short list of rules and kernel skills always on in every harness; a
+> catalog of commit-pinned skills is searched and judged per task and handed over
+> by path; every outcome is recorded against the skill. For skills that must be
+> installed, an evidence-bearing lifecycle and control plane inspects, tries,
+> verifies, and retires them with custody. Python CLI (>=3.11), MIT licensed.
+
+For the whole documentation in one file, read [docs/bundle.md](docs/bundle.md) (or <https://lavallee.github.io/spindle/bundle.md>).
+
+## Install
+
+- CLI (`uv`): `uv tool install "git+https://github.com/lavallee/spindle@v0.11.0"`
+- Harness plugins (`lyra-forge/marketplace`):
+  - Claude Code: `claude plugin marketplace add lyra-forge/marketplace && claude plugin install spindle@lyra-forge` (invoke `/spindle:spindle`)
+  - Codex: `codex plugin marketplace add lyra-forge/marketplace && codex plugin add spindle@lyra-forge` (invoke `$spindle:spindle`)
+
+## CLI Entrypoints
+
+All four entrypoints support `-V`/`--version` and `--help`:
+
+- `spindle-select`: the selector (`house`, `catalog`, `find`, `brief`, `use`, `report`, `usage`, `schema`, `blend`). Imports only selector modules so control-plane or lab faults cannot block `brief`.
+- `spindle-ctl`: the control plane for installed skills (`inspect`, `try`, `borrow`, `adopt`, `bootstrap`, `realize`, `harness`, `doctor`, `retire`, etc.).
+- `spindle-lab`: the evaluation lab (`eval`, `optimize`, `chippability`, `receipts`, `lab`, including `eval matrix run-case` and `eval distill`).
+- `spindle`: unified CLI keeping every subcommand for compatibility.
+
+## Core Workflow & Supported Harnesses
+
+- **House (`spindle house init <dir>` → `spindle house setup`):** writes managed `RULES.md` blocks into all 7 supported harnesses — `claude` (`~/.claude/CLAUDE.md`), `codex` (`~/.codex/AGENTS.md`), `hermes` (`~/.hermes/SOUL.md`), `pi` (`~/.pi/agent/AGENTS.md`), `omp` (`~/.omp/agent/AGENTS.md`), `opencode` (`~/.config/opencode/AGENTS.md`), and `antigravity` (`~/.gemini/GEMINI.md`) — and links kernel skills for `claude`, `codex`, and `hermes`. `pi`, `omp`, `opencode`, and `antigravity` are rules-only because they already discover `~/.agents/skills` or `~/.claude/skills`.
+- **Project patterns:** `spindle house setup --here --pattern <name>` vendors pattern rules and skills into the repo with digests in `.spindle/house.json`.
+- **Catalog:** `catalog.toml` pins sources to 40-char commits with optional `include`/`exclude` globs. `spindle catalog sync` exports and indexes skill text without executing anything; `spindle catalog update <slug>` diffs newer upstream commits.
+- **Per-task selection:** `spindle find "<task>" [--json]` ranks catalog skills (lexical full-text search by default, keyless; optional `--judge somm` or any `spindle-judge-<name>`). `spindle use <source>/<name>` prints the `SKILL.md` path. `spindle report --outcome accepted|rejected --helped <ref>` logs outcomes to `~/.spindle/usage.jsonl`; `spindle usage` summarizes them.
+- **Job runtimes:** call `spindle brief --json --task-file - --repo "$WORKTREE"` before dispatch (`prompt_block`, `skills`, `selection`, `read_roots`, `record`) and `spindle report --selection "$SEL" --job "$JOB_ID" --outcome ...` after grading. Set `SPINDLE_JOB` in the agent's environment to attribute its `find`/`use` calls. Inspect published JSON Schemas via `spindle schema`.
+- **Installed skill lifecycle:** `inspect → try/borrow → compose → bootstrap → realize → activate → evaluate → adopt/update/distill/retire` (`inspect` is read-only; `try` is one disposable session; `borrow` is an expiring lease; only `adopt` creates custody). `spindle harness setup --harness <codex|claude> --here` projects a small operator that reads live state from `spindle harness context`.
+
+## Common Pitfalls
+
+- **Sourcing never gates a job:** treat any `spindle brief` failure as "no skills offered".
+- **No judge by default:** `find` and `brief` fall back cleanly to keyless lexical ranking (`confidence: "lexical"`, `judge: "none"`) with no network or API key required.
+- **Read-only inspection:** `catalog sync` and `inspect` never run candidate hooks, install scripts, or code.
+- **Rules-only targets:** do not manually duplicate kernel skill symlinks for `pi`, `omp`, `opencode`, or `antigravity`.
+
+## Pages
+
+- [Overview](https://lavallee.github.io/spindle/index.html): the house, the catalog, and judged per-task choice.
+- [Why a small house](https://lavallee.github.io/spindle/rationale.html): selection accuracy and costs of an unmanaged pile.
+- [The house](https://lavallee.github.io/spindle/house.html): rules, kernel, patterns, machine and project setup.
+- [The catalog](https://lavallee.github.io/spindle/catalog.html): sources and pins, find/use/report, selection pipeline, job runtimes.
+- [The vetting lifecycle](https://lavallee.github.io/spindle/lifecycle.html): inspect, try, borrow, adopt, update, retire.
+- [How it works](https://lavallee.github.io/spindle/how-it-works.html): record chain, composition, startup, rendering, safety floor.
+- [Evaluation](https://lavallee.github.io/spindle/evaluation.html): usage evidence versus paired held-out experiments.
+- [Guide](https://lavallee.github.io/spindle/guide.html): recipes and CLI reference.
+
+## Reference
+
+- [docs/tools.md](docs/tools.md)
+- [docs/contracts.md](docs/contracts.md)
+- [docs/house-and-sourcing.md](docs/house-and-sourcing.md)
+- [docs/local-lifecycle.md](docs/local-lifecycle.md)
+- [docs/startup-integrity.md](docs/startup-integrity.md)
+- [docs/runtime-realization.md](docs/runtime-realization.md)
+- [docs/skill-evaluations.md](docs/skill-evaluations.md)
+- [examples/README.md](examples/README.md)
+- Source: https://github.com/lavallee/spindle

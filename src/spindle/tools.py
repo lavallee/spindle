@@ -46,12 +46,13 @@ CONTROL_PLANE_COMMANDS = frozenset({
 
 
 def select_main(argv: list[str] | None = None) -> int:
-    from . import contracts, house_cli
+    from . import __version__, contracts, house_cli
 
     parser = argparse.ArgumentParser(
         prog="spindle-select",
         description="Spindle selector: the house, the catalog, and skills per task",
     )
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
     house_cli.register(sub)
     contracts.register(sub)

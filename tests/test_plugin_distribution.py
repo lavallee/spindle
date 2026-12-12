@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tomllib
 from pathlib import Path
 
 from spindle import __version__, operator
@@ -15,9 +16,10 @@ ROOT = Path(__file__).parents[1]
 def test_dual_harness_manifests_share_identity_and_package_version():
     claude = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
     codex = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text())
+    expected = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 
     assert claude["name"] == codex["name"] == "spindle"
-    assert claude["version"] == codex["version"] == __version__ == "0.8.3"
+    assert claude["version"] == codex["version"] == __version__ == expected
     assert codex["skills"] == "./skills/"
 
 

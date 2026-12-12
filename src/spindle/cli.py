@@ -4151,6 +4151,8 @@ def _add_candidate_source_options(parser: argparse.ArgumentParser) -> None:
 
 
 def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None) -> int:
+    from . import __version__
+
     p = argparse.ArgumentParser(
         prog=prog,
         description=(
@@ -4158,6 +4160,7 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
             "activation, evaluation, and custody"
         ),
     )
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser("status", help="show install + preempt state")

@@ -73,7 +73,7 @@ def test_readme_and_agent_docs_lead_with_the_house_and_catalog():
     assert "$spindle inspect" in readme
     assert "/spindle inspect" in readme
     assert "try before adopting" in readme.lower()
-    assert "Spindle v0.4" in llms
+    assert "Spindle (v0.11.0)" in llms
     assert "inspect → try/borrow → compose → bootstrap" in llms
     assert "spindle harness context" in llms
     assert "codex plugin add spindle@lyra-forge" in llms
