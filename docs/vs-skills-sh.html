@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<title>Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit</title>
+<meta name="description" content="Answer-first comparison of Spindle, skills.sh, raw AGENTS.md / CLAUDE.md, and pre-commit: where Spindle wins, where Spindle loses, and when to combine them.">
+<link rel="canonical" href="https://lavallee.github.io/spindle/vs-skills-sh.html">
+<meta property="og:title" content="Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit">
+<meta property="og:description" content="Honest, answer-first guide to choosing between Spindle, skills.sh, raw AGENTS.md / CLAUDE.md, and pre-commit for coding-agent rules and skills.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lavallee.github.io/spindle/vs-skills-sh.html">
+<meta property="og:site_name" content="Spindle">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit">
+<meta name="twitter:description" content="Where Spindle wins (7-harness digest sync, eval-backed ranking, read-only doctor) and where simpler tools beat it.">
+<link rel="alternate" type="text/markdown" href="llms.txt" title="Spindle llms.txt">
+<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admiralty-oss.css">
+<script>
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('spindle-theme'); } catch (e) {}
+  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+})();
+</script>
+<style>
+.cmp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font: 500 12.5px/1.4 var(--data);
+  color: var(--mist);
+  margin: 0 0 24px;
+}
+.cmp-meta span {
+  border-right: 1px solid var(--rule-d);
+  padding-right: 14px;
+}
+.cmp-meta span:last-child { border-right: 0; padding-right: 0; }
+.cmp-meta a { color: var(--white); }
+
+.cmp-tldr {
+  background: var(--night);
+  border: 1px solid var(--rule-d);
+  border-left: 3px solid var(--magenta-d);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 18px 20px;
+  color: var(--white);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.cmp-tldr strong { color: var(--white); }
+.cmp-tldr code {
+  font-size: 0.88em;
+  background: var(--watch);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--white);
+}
+
+.cmp-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.cmp-verdict-box {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.cmp-verdict-win { border-top: 3px solid var(--stbd); }
+.cmp-verdict-lose { border-top: 3px solid var(--port); }
+.cmp-verdict-box h3 {
+  font: 400 24px/1.2 var(--display);
+  margin: 0 0 12px;
+}
+.cmp-verdict-box ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.cmp-verdict-box li {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+.cmp-verdict-box li:last-child { margin-bottom: 0; }
+.cmp-verdict-box strong { color: var(--ink); }
+
+.adm-section p code,
+.adm-section li code,
+.adm-table code {
+  font-size: 0.88em;
+  background: var(--surface-tint);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+.cmp-pill-win {
+  display: inline-block;
+  font: 600 11.5px/1.3 var(--data);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-bottom: 2px dotted var(--stbd);
+}
+.cmp-pill-lose {
+  display: inline-block;
+  font: 600 11.5px/1.3 var(--data);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-bottom: 2px solid var(--port);
+}
+
+.cmp-pre {
+  background: var(--night);
+  color: var(--white);
+  border: 1px solid var(--rule-d);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font: 400 13px/1.55 var(--data);
+  margin: 14px 0 0;
+}
+
+@media (max-width: 720px) {
+  .cmp-verdict-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body id="top">
+
+<header class="adm-hero-band">
+  <div class="adm-wrap">
+    <nav class="adm-nav" aria-label="Primary">
+      <a class="adm-brand" href="index.html">
+        <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
+        <span class="adm-brand-name">spindle</span>
+        <span class="adm-ver">v0.11.0</span>
+      </a>
+      <div class="adm-nav-links">
+        <a href="index.html">Overview</a>
+        <a href="explorer.html">Explorer</a>
+        <a href="vs-skills-sh.html" aria-current="page">vs skills.sh</a>
+        <a href="rationale.html">Why</a>
+        <a href="house.html">House</a>
+        <a href="catalog.html">Catalog</a>
+        <a href="lifecycle.html">Lifecycle</a>
+        <a href="guide.html">Guide</a>
+        <a href="https://github.com/lavallee/spindle">GitHub</a>
+        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </nav>
+
+    <div class="adm-hero">
+      <p class="adm-eyebrow">Answer-First Comparison · Spindle v0.11.0 · MIT</p>
+      <h1>Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit</h1>
+      <p class="adm-lede">Each tool solves a different layer of coding-agent hygiene. Use the simplest tool that matches your fleet size — and combine them where their jobs do not overlap.</p>
+
+      <div class="cmp-meta">
+        <span>Updated for Spindle v0.11.0</span>
+        <span>7 native harnesses</span>
+        <span>Zero third-party execution</span>
+        <span><a href="explorer.html">Try the Token-Budget Explorer →</a></span>
+      </div>
+
+      <div class="cmp-tldr" role="region" aria-label="Short answer">
+        <strong>Short answer:</strong> Pick <code>skills.sh</code> for a one-liner public skill install into a single repo or harness. Pick raw <code>AGENTS.md</code> / <code>CLAUDE.md</code> when you only maintain a handful of static rules in one repo. Pick <code>pre-commit</code> for hard, deterministic lint and formatting gates. Pick <strong>Spindle</strong> when you run multiple coding-agent harnesses, need digest-verified house rules synced across 7 runtimes, want a large commit-pinned skill catalog searched on demand without bloating every turn's prompt, or want held-out evals and usage receipts to govern which skills stay.
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="adm-main">
+  <div class="adm-wrap">
+
+    <section class="adm-section" id="tradeoffs" aria-labelledby="tradeoffs-title">
+      <h2 id="tradeoffs-title">Where Spindle loses — and where Spindle wins</h2>
+      <p class="adm-section-lead">Spindle is not a replacement for every markdown file or package installer. Here is the exact boundary.</p>
+
+      <div class="cmp-verdict-grid">
+        <div class="cmp-verdict-box cmp-verdict-lose">
+          <h3>Where Spindle loses</h3>
+          <ul>
+            <li><strong>One-liner public skill install for a single repo:</strong> Use <code>skills.sh</code>. If you just want to pull two community skills into one project and start coding in 10 seconds, Spindle's house/catalog/pinning structure is unnecessary ceremony.</li>
+            <li><strong>3 project rules in one repo:</strong> Use plain <code>AGENTS.md</code> or <code>CLAUDE.md</code>. Hand-editing one checked-in markdown file has zero dependencies, zero CLI surface, and zero learning curve.</li>
+            <li><strong>Hard pass/fail commit enforcement:</strong> Use <code>pre-commit</code>. Spindle routes natural-language guidance to models; it does not replace deterministic formatters, typecheckers, or secret scanners on <code>git commit</code>.</li>
+            <li><strong>Public social discovery feed:</strong> Spindle does not host a global leaderboard or download counter. You pin explicit Git repos and commits in <code>catalog.toml</code>.</li>
+          </ul>
+        </div>
+
+        <div class="cmp-verdict-box cmp-verdict-win">
+          <h3>Where Spindle wins</h3>
+          <ul>
+            <li><strong>Multi-harness fleet house-rules digest sync across 7 runtimes:</strong> <code>spindle house setup</code> writes managed, SHA-256 digest-stamped blocks into <code>claude</code>, <code>codex</code>, <code>hermes</code>, <code>pi</code>, <code>omp</code>, <code>opencode</code>, and <code>antigravity</code> without touching surrounding user text.</li>
+            <li><strong>Held-out eval-backed ranking instead of vanity install counts:</strong> <code>spindle find</code> + <code>spindle report</code> + <code>spindle eval</code> rank and promote skills by whether they improved graded outcomes, not by how many people downloaded them.</li>
+            <li><strong>~95% lower skill context bloat:</strong> A 25-skill catalog stays out of the always-on system prompt (~28k tokens/turn) and only hands over the top-2 skills (~1.4k tokens) by file path via <code>spindle use</code>.</li>
+            <li><strong>Read-only <code>spindle doctor</code> diagnostics:</strong> One non-mutating command (<code>spindle doctor --json</code>) audits Python runtime, all 7 detected harnesses, house-rules digest drift, and catalog index health.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-section" id="matrix" aria-labelledby="matrix-title">
+      <h2 id="matrix-title">Side-by-side comparison matrix</h2>
+      <p class="adm-section-lead">Direct architectural comparison across the four tools teams most often evaluate together.</p>
+
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Spindle</th>
+              <th scope="col"><code>skills.sh</code></th>
+              <th scope="col">Raw <code>AGENTS.md</code> / <code>CLAUDE.md</code></th>
+              <th scope="col"><code>pre-commit</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Primary job</td>
+              <td>Multi-harness rules sync, on-demand skill routing, usage ledger &amp; vetting lifecycle</td>
+              <td>Fast CLI installer for public agent skill packages</td>
+              <td>Static repo or global agent instructions</td>
+              <td>Deterministic Git hook runner for linters, formatters &amp; checks</td>
+            </tr>
+            <tr>
+              <td>Multi-harness rules sync</td>
+              <td><span class="cmp-pill-win">7 native harnesses</span> with managed SHA-256 digest blocks</td>
+              <td>Installs skill files into target agent dirs; no managed rules digest sync</td>
+              <td><span class="cmp-pill-lose">Manual copy/paste</span> across <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>, <code>SOUL.md</code></td>
+              <td>Not applicable (Git hooks, not agent instructions)</td>
+            </tr>
+            <tr>
+              <td>Prompt / token overhead</td>
+              <td>Small house kernel always on; catalog searched per task via <code>spindle find</code></td>
+              <td>Installed skills sit in native roots and load descriptions every turn</td>
+              <td>Entire file loaded on every turn</td>
+              <td>Zero prompt tokens (runs out-of-band on commit/CI)</td>
+            </tr>
+            <tr>
+              <td>Skill ranking signal</td>
+              <td>Lexical + optional judge + local <code>usage.jsonl</code> receipts + paired held-out evals</td>
+              <td>Public registry popularity / install counts</td>
+              <td>Human judgment only</td>
+              <td>Hard pass/fail exit codes</td>
+            </tr>
+            <tr>
+              <td>Third-party code execution</td>
+              <td>Never executes third-party hooks or install scripts during <code>catalog sync</code> or <code>inspect</code></td>
+              <td>Fetches public skill packages directly into local agent folders</td>
+              <td>None (plain text)</td>
+              <td>Executes pinned hook repositories in isolated envs</td>
+            </tr>
+            <tr>
+              <td>Drift &amp; health checks</td>
+              <td><code>spindle doctor --json</code> (fast, read-only check of runtime, harnesses, digests, catalog)</td>
+              <td>No fleet digest doctor</td>
+              <td>Manual diffing</td>
+              <td><code>pre-commit run --all-files</code></td>
+            </tr>
+            <tr>
+              <td>Best fit</td>
+              <td>Multi-harness users, agent fleets, or teams managing 10–300+ skills</td>
+              <td>Quickly trying 1–3 public skills in a single repo/harness</td>
+              <td>1 repo, 1 harness, 3–5 stable project rules</td>
+              <td>Enforcing mechanical code quality in every repo (pair with Spindle)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="adm-section" id="deep-dive" aria-labelledby="deep-dive-title">
+      <h2 id="deep-dive-title">Four concrete differences that matter at scale</h2>
+      <ul class="adm-rows">
+        <li class="adm-row">
+          <div>
+            <h3>01 · Digest-stamped house sync across 7 runtimes</h3>
+            <span class="cmp-pill-win">Spindle win</span>
+          </div>
+          <div>
+            <p>When you edit a house rule once, <code>spindle house setup</code> updates the managed block inside <code>~/.claude/CLAUDE.md</code>, <code>~/.codex/AGENTS.md</code>, <code>~/.hermes/SOUL.md</code>, <code>~/.pi/agent/AGENTS.md</code>, <code>~/.omp/agent/AGENTS.md</code>, <code>~/.config/opencode/AGENTS.md</code>, and <code>~/.gemini/GEMINI.md</code> while leaving every line outside the marker untouched. Every block carries a version and digest:</p>
+            <pre class="cmp-pre">&lt;!-- spindle:house:begin version=0.2.0 digest=sha256:9ddcd1e7e68746e7 --&gt;</pre>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>02 · Held-out evals over vanity install counts</h3>
+            <span class="cmp-pill-win">Spindle win</span>
+          </div>
+          <div>
+            <p>Install counts measure hype, not whether a skill improved task completion on your codebase. Spindle records per-selection receipts with <code>spindle report --outcome accepted --helped &lt;ref&gt;</code> (or <code>--hurt</code>) and supports paired held-out evaluations via <code>spindle eval</code> before a skill is promoted into lasting custody.</p>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>03 · Read-only fleet diagnostics</h3>
+            <span class="cmp-pill-win">Spindle win</span>
+          </div>
+          <div>
+            <p><code>spindle doctor --json</code> checks runtime version, all 7 detected harnesses, whether every harness matches the current house digest, and whether the catalog index is intact — without mutating a single file. Exit code <code>0</code> means healthy; <code>1</code> surfaces exact drift.</p>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>04 · When to pair them instead of choosing one</h3>
+            <span class="cmp-pill-win">Recommended stack</span>
+          </div>
+          <div>
+            <p>Spindle is designed to coexist with both raw repo instructions and <code>pre-commit</code>: keep 3–5 repo-specific notes in the repo's <code>AGENTS.md</code>, enforce mechanical lint/secret rules with <code>pre-commit</code>, and let Spindle manage cross-harness house rules and on-demand catalog skills.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="adm-section" id="checklist" aria-labelledby="checklist-title">
+      <h2 id="checklist-title">30-second decision rule</h2>
+      <ul class="adm-rows">
+        <li class="adm-row">
+          <h3>Choose <code>skills.sh</code> if…</h3>
+          <p>You work in one harness, want to pull a community skill with one command right now, and do not need cross-harness rule sync, commit-pinned diff audits, or usage telemetry.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose raw <code>AGENTS.md</code> if…</h3>
+          <p>You have one repository, one coding agent, and fewer than ~5 stable rules that rarely change across machines.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose <code>pre-commit</code> if…</h3>
+          <p>You need deterministic, non-negotiable checks (ruff, prettier, mypy, secret scanners) that block bad commits regardless of what the agent thinks.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose Spindle if…</h3>
+          <p>You run 2+ harnesses (or machines), want one digest-verified house of rules, want 20–300+ commit-pinned skills searchable on demand without ~28k tokens/turn of context bloat, and want <code>spindle doctor</code> + eval-backed ranking.</p>
+        </li>
+      </ul>
+
+      <div class="adm-source">
+        <strong>See the token math live:</strong> Open the <a href="explorer.html">Interactive Skill-Routing &amp; Token-Budget Explorer</a> to compare 25 always-loaded skills against Spindle's top-2 on-demand handoff, or install v0.11.0 via the <a href="guide.html">Quickstart Guide</a>.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="adm-footer">
+  <div class="adm-wrap">
+    <div class="adm-footer-top">
+      <a class="adm-footer-brand" href="https://lyra-forge.com">
+        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
+        <span>Lyra Forge OSS</span>
+      </a>
+      <ul class="adm-siblings" aria-label="Lyra Forge open-source tools">
+        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
+        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
+        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
+        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
+        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
+        <li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li>
+        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
+        <li><a href="https://lavallee.github.io/flip/">flip</a></li>
+        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
+        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
+      </ul>
+    </div>
+    <div class="adm-footer-meta">
+      <span>Spindle v0.11.0 · <a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT License</a></span>
+      <span>
+        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
+        <a href="https://lavallee.github.io">lavallee.github.io</a> ·
+        <a href="https://github.com/lavallee/spindle">GitHub</a> ·
+        <a href="llms.txt">llms.txt</a> ·
+        <a href="bundle.md">bundle.md</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var themeBtn = document.getElementById('theme-toggle');
+  function syncThemeLabel() {
+    if (!themeBtn) return;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = isDark ? 'Light' : 'Dark';
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('spindle-theme', next); } catch (e) {}
+      syncThemeLabel();
+    });
+    syncThemeLabel();
+  }
+})();
+</script>
+</body>
+</html>

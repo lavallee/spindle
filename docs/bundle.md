@@ -52,6 +52,8 @@ Spindle is a local, file-backed skill selector and rules sync tool. If a simpler
 | Raw `AGENTS.md` | Hand-edited project/global instruction file | Zero tooling, zero dependencies, completely transparent | You only maintain 3–5 stable rules or skills in one harness and rarely sync changes across machines. |
 | `pre-commit` | Deterministic Git hook runner for linters and formatters | Enforces hard pass/fail checks on commits in CI and locally | You need deterministic code/formatting gates rather than natural-language guidance for coding agents. (Pair it with Spindle.) |
 
+**Full answer-first breakdown:** Read Spindle vs. `skills.sh` vs. Raw `AGENTS.md` vs. `pre-commit` (including where Spindle loses), or test always-loaded vs. on-demand context budgets live in the Interactive Skill-Routing & Token-Budget Explorer.
+
 ### Who it is for
 
 #### You run several harnesses →

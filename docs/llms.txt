@@ -45,6 +45,8 @@ All four entrypoints support `-V`/`--version` and `--help`:
 ## Pages
 
 - [Overview](index.html): the house, the catalog, and judged per-task choice.
+- [Interactive Explorer](explorer.html): skill-routing and token-budget simulator (~28k always-loaded vs. ~1.4k on-demand) with live helped/hurt ledger feedback.
+- [Spindle vs. skills.sh](vs-skills-sh.html): answer-first comparison against `skills.sh`, raw `AGENTS.md` / `CLAUDE.md`, and `pre-commit` (where Spindle wins and where it loses).
 - [Why a small house](rationale.html): selection accuracy and costs of an unmanaged pile.
 - [The house](house.html): rules, kernel, patterns, machine and project setup.
 - [The catalog](catalog.html): sources and pins, find/use/report, selection pipeline, job runtimes.

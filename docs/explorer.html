@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<title>Spindle Explorer — Interactive Skill-Routing &amp; Token-Budget Simulator</title>
+<meta name="description" content="Compare always-loaded system prompts (~28k tokens per turn) against Spindle on-demand skill routing (~1.4k tokens) across 25 catalog skills, with live helped/hurt eval feedback.">
+<link rel="canonical" href="https://lavallee.github.io/spindle/explorer.html">
+<meta property="og:title" content="Spindle Explorer — Skill-Routing &amp; Token-Budget Simulator">
+<meta property="og:description" content="Interactive simulator comparing 25 always-loaded skills (~28k tokens/turn) vs. Spindle on-demand routing (~1.4k tokens) with live helped/hurt ledger adaptation.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lavallee.github.io/spindle/explorer.html">
+<meta property="og:site_name" content="Spindle">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spindle Explorer — Skill-Routing &amp; Token-Budget Simulator">
+<meta name="twitter:description" content="See how Spindle cuts skill context overhead by ~95% and adapts rankings from helped/hurt usage receipts.">
+<link rel="alternate" type="text/markdown" href="llms.txt" title="Spindle llms.txt">
+<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admiralty-oss.css">
+<script>
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('spindle-theme'); } catch (e) {}
+  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+})();
+</script>
+<style>
+/* Explorer-specific Admiralty layout (zero CDNs) */
+.exp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font: 500 12.5px/1.4 var(--data);
+  color: var(--mist);
+  margin: 0 0 24px;
+}
+.exp-meta span {
+  border-right: 1px solid var(--rule-d);
+  padding-right: 14px;
+}
+.exp-meta span:last-child { border-right: 0; padding-right: 0; }
+.exp-meta a { color: var(--white); }
+
+.exp-task-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.exp-task-btn {
+  background: var(--night);
+  color: var(--mist);
+  border: 1px solid var(--rule-d);
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  font: 500 13.5px/1.3 var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--dur), color var(--dur), background var(--dur);
+}
+.exp-task-btn:hover { color: var(--white); border-color: var(--sounding); }
+.exp-task-btn[aria-selected="true"] {
+  background: var(--watch);
+  color: var(--white);
+  border-color: var(--magenta-d);
+  box-shadow: inset 0 -2px 0 var(--magenta-d);
+}
+.exp-task-btn small {
+  display: block;
+  font: 400 11.5px/1.3 var(--data);
+  color: var(--sounding);
+  margin-top: 2px;
+}
+.exp-task-btn[aria-selected="true"] small { color: var(--magenta-d); }
+
+/* Budget comparison grid */
+.exp-budget-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.exp-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+.exp-card-spindle {
+  border-color: var(--stbd);
+  border-width: 1px 1px 1px 3px;
+}
+.exp-card-bloat {
+  border-color: var(--port);
+  border-width: 1px 1px 1px 3px;
+}
+.exp-card-label {
+  font: 600 11.5px/1.2 var(--data);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+.exp-card-num {
+  font: 400 clamp(28px, 4vw, 38px)/1.05 var(--display);
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+.exp-card-sub {
+  font: 400 13.5px/1.45 var(--text);
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Visual savings bar */
+.exp-bars {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+}
+.exp-bars-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.exp-bars-head h3 {
+  font: 400 22px/1.2 var(--display);
+  margin: 0;
+}
+.exp-savings-pill {
+  font: 600 13px/1.2 var(--data);
+  color: var(--ink);
+  background: var(--surface-tint);
+  border-bottom: 2px dotted var(--stbd);
+  padding: 4px 10px;
+  border-radius: 3px;
+}
+.exp-bar-row {
+  margin-bottom: 12px;
+}
+.exp-bar-row:last-child { margin-bottom: 0; }
+.exp-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 13px/1.4 var(--data);
+  margin-bottom: 5px;
+}
+.exp-bar-track {
+  height: 14px;
+  background: var(--surface-tint);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.exp-bar-fill {
+  height: 100%;
+  transition: width 240ms ease;
+}
+.exp-bar-fill-bloat { background: var(--port); width: 100%; }
+.exp-bar-fill-spindle { background: var(--stbd); }
+
+.exp-turns-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font: 500 13px/1.4 var(--data);
+  color: var(--muted);
+}
+.exp-turns-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.exp-turns-controls input[type="range"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Ranked candidates & feedback controls */
+.exp-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.exp-reset-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  font: 500 12.5px/1.2 var(--data);
+  cursor: pointer;
+}
+.exp-reset-btn:hover { color: var(--ink); border-color: var(--accent); }
+
+.exp-score-badge {
+  display: inline-block;
+  font: 600 12.5px/1.2 var(--data);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+}
+.exp-pick-badge {
+  display: inline-block;
+  font: 600 11px/1.2 var(--data);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  margin-left: 6px;
+}
+.exp-pick-loaded {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-bottom: 2px dotted var(--stbd);
+}
+.exp-pick-skipped {
+  color: var(--muted);
+  border: 1px solid var(--rule);
+}
+
+.exp-fb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.exp-fb-btn {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  font: 500 11.5px/1.2 var(--data);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.exp-fb-btn:hover { border-color: var(--accent); }
+.exp-fb-btn-helped:hover,
+.exp-fb-btn-helped[data-active="true"] {
+  border-color: var(--stbd);
+  color: var(--stbd);
+}
+.exp-fb-btn-hurt:hover,
+.exp-fb-btn-hurt[data-active="true"] {
+  border-color: var(--port);
+  color: var(--port);
+}
+.exp-delta-pos { color: var(--stbd); font: 600 12px/1.2 var(--data); }
+.exp-delta-neg { color: var(--port); font: 600 12px/1.2 var(--data); }
+.exp-delta-zero { color: var(--muted); font: 400 12px/1.2 var(--data); }
+
+/* Copyable command stack */
+.exp-cmd-stack {
+  display: grid;
+  gap: 12px;
+}
+.exp-cmd-item {
+  background: var(--night);
+  border: 1px solid var(--rule-d);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.exp-cmd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--watch);
+  border-bottom: 1px solid var(--rule-d);
+  font: 500 12px/1.2 var(--data);
+  color: var(--mist);
+}
+.exp-cmd-body {
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.exp-cmd-body pre {
+  margin: 0;
+  font: 400 13px/1.55 var(--data);
+  color: var(--white);
+  white-space: pre;
+}
+.sp-term-c { color: var(--sounding); }
+.sp-term-p { color: var(--magenta-d); user-select: none; }
+.sp-term-o { color: var(--mist); }
+.sp-term-ok { color: #8ee5bc; }
+.adm-copy-btn[data-copied="true"] {
+  border-color: var(--stbd);
+  color: #8ee5bc;
+}
+
+.exp-catalog-details {
+  margin-top: 20px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 16px;
+}
+.exp-catalog-details summary {
+  cursor: pointer;
+  font: 600 14px/1.4 var(--text);
+  color: var(--ink);
+}
+.exp-catalog-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.exp-chip {
+  font: 400 12px/1.3 var(--data);
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  background: var(--bg);
+}
+.exp-chip-active {
+  border-color: var(--stbd);
+  color: var(--ink);
+  background: var(--surface-tint);
+  font-weight: 600;
+}
+
+.adm-section p code,
+.adm-table code {
+  font-size: 0.88em;
+  background: var(--surface-tint);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .exp-budget-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body id="top">
+
+<header class="adm-hero-band">
+  <div class="adm-wrap">
+    <nav class="adm-nav" aria-label="Primary">
+      <a class="adm-brand" href="index.html">
+        <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
+        <span class="adm-brand-name">spindle</span>
+        <span class="adm-ver">v0.11.0</span>
+      </a>
+      <div class="adm-nav-links">
+        <a href="index.html">Overview</a>
+        <a href="explorer.html" aria-current="page">Explorer</a>
+        <a href="vs-skills-sh.html">vs skills.sh</a>
+        <a href="rationale.html">Why</a>
+        <a href="house.html">House</a>
+        <a href="catalog.html">Catalog</a>
+        <a href="lifecycle.html">Lifecycle</a>
+        <a href="guide.html">Guide</a>
+        <a href="https://github.com/lavallee/spindle">GitHub</a>
+        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </nav>
+
+    <div class="adm-hero">
+      <p class="adm-eyebrow">Interactive Simulator · Zero CDNs · Offline-First</p>
+      <h1>Skill-Routing &amp; Token-Budget Explorer</h1>
+      <p class="adm-lede">Pick a realistic agent task below to compare stuffing 25 catalog skills into every system prompt (~28k tokens/turn) against Spindle's on-demand routing (~1.4k tokens), then record helped/hurt feedback to watch rankings adapt.</p>
+
+      <div class="exp-meta">
+        <span>25-skill catalog (~28,150 tokens if always loaded)</span>
+        <span>Top-2 on-demand handoff (~1.4k tokens)</span>
+        <span>Live <code>usage.jsonl</code> feedback loop</span>
+        <span><a href="vs-skills-sh.html">Spindle vs. skills.sh →</a></span>
+      </div>
+
+      <div class="exp-task-bar" role="tablist" aria-label="Pre-loaded agent tasks" id="task-tabs">
+        <button class="exp-task-btn" type="button" role="tab" aria-selected="true" data-task="segfault">
+          Debug a Linux segfault
+          <small>coredumpctl · SIGSEGV · backtrace</small>
+        </button>
+        <button class="exp-task-btn" type="button" role="tab" aria-selected="false" data-task="chart">
+          Design a colorblind-safe chart
+          <small>palette · WCAG · data encoding</small>
+        </button>
+        <button class="exp-task-btn" type="button" role="tab" aria-selected="false" data-task="llm">
+          Add LLM call with budget pacing
+          <small>somm · telemetry · quota guard</small>
+        </button>
+        <button class="exp-task-btn" type="button" role="tab" aria-selected="false" data-task="hyprland">
+          Configure Hyprland window rules
+          <small>omarchy · monitors · keybindings</small>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="adm-main">
+  <div class="adm-wrap">
+
+    <section class="adm-section" aria-labelledby="budget-heading">
+      <h2 id="budget-heading">Context budget: Always-loaded vs. Spindle on-demand</h2>
+      <p class="adm-section-lead">When every skill is installed natively, the harness injects all 25 skill prompts and descriptions into every turn — even when 23 of them are irrelevant. Spindle keeps only a small house kernel (~320 tokens) always on and hands over the top-2 matched skills by path.</p>
+
+      <div class="exp-budget-grid">
+        <div class="exp-card exp-card-bloat">
+          <p class="exp-card-label">Always-Loaded System Prompt (25 skills)</p>
+          <p class="exp-card-num" id="bloat-tokens">28,150 tok</p>
+          <p class="exp-card-sub" id="bloat-sub">Paid on every turn · 23 irrelevant skills crowding attention</p>
+        </div>
+        <div class="exp-card exp-card-spindle">
+          <p class="exp-card-label">Spindle On-Demand Routing (House + Top 2)</p>
+          <p class="exp-card-num" id="spindle-tokens">1,410 tok</p>
+          <p class="exp-card-sub" id="spindle-sub">320 house kernel + 2 matched skills loaded via <code>spindle use</code></p>
+        </div>
+      </div>
+
+      <div class="exp-bars">
+        <div class="exp-bars-head">
+          <h3>Token overhead per turn</h3>
+          <span class="exp-savings-pill" id="savings-pill">95.0% saved · 26,740 fewer tokens/turn</span>
+        </div>
+
+        <div class="exp-bar-row">
+          <div class="exp-bar-meta">
+            <span>Always-Loaded (all 25 skills)</span>
+            <span id="bar-bloat-label">28,150 tokens</span>
+          </div>
+          <div class="exp-bar-track">
+            <div class="exp-bar-fill exp-bar-fill-bloat" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="exp-bar-row">
+          <div class="exp-bar-meta">
+            <span>Spindle On-Demand (house + top-2)</span>
+            <span id="bar-spindle-label">1,410 tokens (5.0%)</span>
+          </div>
+          <div class="exp-bar-track">
+            <div class="exp-bar-fill exp-bar-fill-spindle" id="bar-spindle-fill" style="width: 5%"></div>
+          </div>
+        </div>
+
+        <div class="exp-turns-row">
+          <div class="exp-turns-controls">
+            <label for="turns-slider">Session length: <strong id="turns-count">12</strong> turns</label>
+            <input type="range" id="turns-slider" min="1" max="40" value="12" aria-label="Session length in turns">
+          </div>
+          <span id="session-summary">12-turn session: 337,800 tok always-loaded vs. 16,920 tok with Spindle (320,880 tok saved)</span>
+        </div>
+      </div>
+
+      <details class="exp-catalog-details">
+        <summary>Inspect all 25 skills in the simulated catalog (highlighted = loaded for this task)</summary>
+        <div class="exp-catalog-chips" id="catalog-chips"></div>
+      </details>
+    </section>
+
+    <section class="adm-section" aria-labelledby="ranking-heading">
+      <div class="exp-toolbar">
+        <div>
+          <h2 id="ranking-heading">Ranked candidates &amp; Helped / Hurt eval feedback</h2>
+          <p class="adm-section-lead" style="margin-bottom:0">Click <strong>+ Helped</strong> or <strong>− Hurt</strong> to simulate <code>spindle report</code> entries in <code>~/.spindle/usage.jsonl</code>. Skills that keep helping rise into the top-2 handoff; skills that hurt sink out of context.</p>
+        </div>
+        <button type="button" class="exp-reset-btn" id="reset-ledger">Reset feedback ledger</button>
+      </div>
+
+      <div class="adm-table-wrap">
+        <table class="adm-table" aria-label="Ranked skill candidates">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Skill Ref</th>
+              <th scope="col">Base Score</th>
+              <th scope="col">Ledger Shift</th>
+              <th scope="col">Final Score</th>
+              <th scope="col">Tokens</th>
+              <th scope="col">Eval Feedback (<code>spindle report</code>)</th>
+            </tr>
+          </thead>
+          <tbody id="candidates-body"></tbody>
+        </table>
+      </div>
+
+      <div class="adm-source" id="ledger-note">
+        <strong>Usage ledger (<code>~/.spindle/usage.jsonl</code>):</strong> No feedback recorded yet. Mark any candidate as <code>--helped</code> or <code>--hurt</code> above to see how future <code>spindle find</code> rankings adapt.
+      </div>
+    </section>
+
+    <section class="adm-section" aria-labelledby="commands-heading">
+      <h2 id="commands-heading">Exact Spindle CLI commands for this task</h2>
+      <p class="adm-section-lead">Every command below updates live from the selected task, top-2 ranked skills, and your latest feedback action. Copy and run them directly against your own catalog.</p>
+
+      <div class="exp-cmd-stack">
+        <div class="exp-cmd-item">
+          <div class="exp-cmd-head">
+            <span>1 · Rank the catalog on demand (<code>spindle find</code>)</span>
+            <button type="button" class="adm-copy-btn" data-copy-target="cmd-find">Copy</button>
+          </div>
+          <div class="exp-cmd-body">
+            <pre><code id="cmd-find-preview"></code></pre>
+          </div>
+        </div>
+
+        <div class="exp-cmd-item">
+          <div class="exp-cmd-head">
+            <span>2 · Hand over top-2 skills by path (<code>spindle use</code>)</span>
+            <button type="button" class="adm-copy-btn" data-copy-target="cmd-use">Copy</button>
+          </div>
+          <div class="exp-cmd-body">
+            <pre><code id="cmd-use-preview"></code></pre>
+          </div>
+        </div>
+
+        <div class="exp-cmd-item">
+          <div class="exp-cmd-head">
+            <span>3 · Record graded outcome (<code>spindle report</code>)</span>
+            <button type="button" class="adm-copy-btn" data-copy-target="cmd-report">Copy</button>
+          </div>
+          <div class="exp-cmd-body">
+            <pre><code id="cmd-report-preview"></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-source">
+        <strong>Next step:</strong> Want to decide whether Spindle fits your stack versus <code>skills.sh</code>, raw <code>AGENTS.md</code>, or <code>pre-commit</code>? Read the <a href="vs-skills-sh.html">answer-first comparison</a> or jump to the <a href="guide.html">Quickstart Guide</a>.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="adm-footer">
+  <div class="adm-wrap">
+    <div class="adm-footer-top">
+      <a class="adm-footer-brand" href="https://lyra-forge.com">
+        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
+        <span>Lyra Forge OSS</span>
+      </a>
+      <ul class="adm-siblings" aria-label="Lyra Forge open-source tools">
+        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
+        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
+        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
+        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
+        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
+        <li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li>
+        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
+        <li><a href="https://lavallee.github.io/flip/">flip</a></li>
+        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
+        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
+      </ul>
+    </div>
+    <div class="adm-footer-meta">
+      <span>Spindle v0.11.0 · <a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT License</a></span>
+      <span>
+        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
+        <a href="https://lavallee.github.io">lavallee.github.io</a> ·
+        <a href="https://github.com/lavallee/spindle">GitHub</a> ·
+        <a href="llms.txt">llms.txt</a> ·
+        <a href="bundle.md">bundle.md</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Day / Night Watch theme toggle
+  var themeBtn = document.getElementById('theme-toggle');
+  function syncThemeLabel() {
+    if (!themeBtn) return;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = isDark ? 'Light' : 'Dark';
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('spindle-theme', next); } catch (e) {}
+      syncThemeLabel();
+    });
+    syncThemeLabel();
+  }
+
+  var HOUSE_KERNEL_TOKENS = 320;
+
+  // 25 realistic catalog skills totaling 28,150 tokens when all loaded at once
+  var CATALOG = [
+    { ref: 'ops/diagnose-crash', tokens: 610, desc: 'Symbolize Linux systemd-coredump backtraces, SIGSEGV, SIGABRT' },
+    { ref: 'local/debug-systematically', tokens: 480, desc: 'Reproduce failures and isolate root cause before patching' },
+    { ref: 'ops/perf-flamegraph', tokens: 1320, desc: 'Capture perf stacks and flamegraphs for native binaries' },
+    { ref: 'ops/systemd-journal', tokens: 1160, desc: 'Inspect unit logs, exit codes, and OOM killer events' },
+    { ref: 'design/vizier-charts', tokens: 590, desc: 'Colorblind-safe palettes, chart form selection, and critique' },
+    { ref: 'design/admiralty-ui', tokens: 520, desc: 'High-contrast typography, ruled rows, and accessible color tokens' },
+    { ref: 'design/svg-diagrams', tokens: 1440, desc: 'Vector diagrams, viewBox hygiene, and export checks' },
+    { ref: 'design/responsive-audit', tokens: 1380, desc: 'Viewport, contrast, and keyboard focus verification' },
+    { ref: 'llm/somm-client', tokens: 560, desc: 'Route Python LLM calls via somm.llm() with telemetry and budget pacing' },
+    { ref: 'llm/eval-harness', tokens: 530, desc: 'Wire online evals, quota guards, and held-out benchmark suites' },
+    { ref: 'llm/retry-backoff', tokens: 1290, desc: 'Idempotent HTTP retries, jitter, and circuit breakers' },
+    { ref: 'llm/structured-outputs', tokens: 1350, desc: 'Schema-validated model responses and fallback parsing' },
+    { ref: 'desktop/omarchy-hyprland', tokens: 620, desc: 'Configure Hyprland window rules, monitors, gaps, and keybindings' },
+    { ref: 'desktop/wayland-layers', tokens: 490, desc: 'Layer-shell rules, blur, opacity, and bar integration' },
+    { ref: 'desktop/terminal-themes', tokens: 1280, desc: 'Ghostty, Kitty, and Alacritty theme synchronization' },
+    { ref: 'desktop/idle-lockscreen', tokens: 1240, desc: 'Idle timers, hyprlock, and DPMS power rules' },
+    { ref: 'git/clean-worktree-ci', tokens: 1410, desc: 'Run repo workflows from a clean worktree before merge' },
+    { ref: 'git/release-notes', tokens: 1340, desc: 'Conventional changelog generation and tag verification' },
+    { ref: 'py/uv-packaging', tokens: 1490, desc: 'pyproject.toml metadata, lockfiles, and wheel builds' },
+    { ref: 'py/pytest-fixtures', tokens: 1520, desc: 'Deterministic temporary dirs, monkeypatching, and marks' },
+    { ref: 'sec/secret-hygiene', tokens: 1610, desc: 'Env-file handling, redaction, and pre-commit secret checks' },
+    { ref: 'sec/supply-chain-pin', tokens: 1560, desc: '40-char commit pinning and diff auditing for third-party sources' },
+    { ref: 'docs/llms-txt-author', tokens: 1540, desc: 'Write concise llms.txt and agent-readable markdown bundles' },
+    { ref: 'sql/sqlite-migrations', tokens: 1490, desc: 'WAL mode, transactional schema migrations, and index checks' },
+    { ref: 'web/artoo-deploy', tokens: 1330, desc: 'Static site artifact verification and artoo deploy workflow' }
+  ];
+
+  var TOTAL_CATALOG_TOKENS = CATALOG.reduce(function (sum, s) { return sum + s.tokens; }, 0);
+
+  var TASKS = {
+    segfault: {
+      query: 'Debug a Linux segfault',
+      selectionId: 'sel_9c4e18a2f0b1',
+      candidates: [
+        { ref: 'ops/diagnose-crash', base: 0.96 },
+        { ref: 'local/debug-systematically', base: 0.84 },
+        { ref: 'ops/systemd-journal', base: 0.72 },
+        { ref: 'ops/perf-flamegraph', base: 0.61 },
+        { ref: 'git/clean-worktree-ci', base: 0.34 }
+      ]
+    },
+    chart: {
+      query: 'Design a colorblind-safe chart',
+      selectionId: 'sel_4a7d02c9e813',
+      candidates: [
+        { ref: 'design/vizier-charts', base: 0.97 },
+        { ref: 'design/admiralty-ui', base: 0.82 },
+        { ref: 'design/svg-diagrams', base: 0.74 },
+        { ref: 'design/responsive-audit', base: 0.63 },
+        { ref: 'docs/llms-txt-author', base: 0.29 }
+      ]
+    },
+    llm: {
+      query: 'Add LLM call with budget pacing',
+      selectionId: 'sel_7f1b55d4a302',
+      candidates: [
+        { ref: 'llm/somm-client', base: 0.95 },
+        { ref: 'llm/eval-harness', base: 0.83 },
+        { ref: 'llm/retry-backoff', base: 0.76 },
+        { ref: 'llm/structured-outputs', base: 0.68 },
+        { ref: 'sec/secret-hygiene', base: 0.41 }
+      ]
+    },
+    hyprland: {
+      query: 'Configure Hyprland window rules',
+      selectionId: 'sel_2e8c91b6d440',
+      candidates: [
+        { ref: 'desktop/omarchy-hyprland', base: 0.96 },
+        { ref: 'desktop/wayland-layers', base: 0.81 },
+        { ref: 'desktop/idle-lockscreen', base: 0.70 },
+        { ref: 'desktop/terminal-themes', base: 0.58 },
+        { ref: 'ops/systemd-journal', base: 0.32 }
+      ]
+    }
+  };
+
+  // Simulated ~/.spindle/usage.jsonl ledger: { ref: { helped: n, hurt: n } }
+  var ledger = {};
+  var lastFeedback = null;
+  var currentTaskKey = 'segfault';
+  var sessionTurns = 12;
+
+  function findSkill(ref) {
+    for (var i = 0; i < CATALOG.length; i++) {
+      if (CATALOG[i].ref === ref) return CATALOG[i];
+    }
+    return null;
+  }
+
+  function ledgerShift(ref) {
+    var rec = ledger[ref];
+    if (!rec) return 0;
+    var raw = (rec.helped * 0.08) - (rec.hurt * 0.12);
+    if (raw > 0.24) return 0.24;
+    if (raw < -0.36) return -0.36;
+    return raw;
+  }
+
+  function clampScore(v) {
+    if (v > 0.99) return 0.99;
+    if (v < 0.05) return 0.05;
+    return v;
+  }
+
+  function formatInt(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  var copyPayloads = {
+    'cmd-find': '',
+    'cmd-use': '',
+    'cmd-report': ''
+  };
+
+  function render() {
+    var task = TASKS[currentTaskKey];
+    var ranked = task.candidates.map(function (c) {
+      var skill = findSkill(c.ref);
+      var shift = ledgerShift(c.ref);
+      var finalScore = clampScore(c.base + shift);
+      return {
+        ref: c.ref,
+        desc: skill ? skill.desc : '',
+        tokens: skill ? skill.tokens : 500,
+        base: c.base,
+        shift: shift,
+        finalScore: finalScore
+      };
+    });
+
+    ranked.sort(function (a, b) {
+      if (b.finalScore !== a.finalScore) return b.finalScore - a.finalScore;
+      return b.base - a.base;
+    });
+
+    var topTwo = ranked.slice(0, 2);
+    var topRefs = {};
+    topTwo.forEach(function (item) { topRefs[item.ref] = true; });
+
+    var spindleTokens = HOUSE_KERNEL_TOKENS + topTwo[0].tokens + topTwo[1].tokens;
+    var savedPerTurn = TOTAL_CATALOG_TOKENS - spindleTokens;
+    var savedPct = ((savedPerTurn / TOTAL_CATALOG_TOKENS) * 100).toFixed(1);
+    var spindlePct = ((spindleTokens / TOTAL_CATALOG_TOKENS) * 100).toFixed(1);
+
+    document.getElementById('bloat-tokens').textContent = formatInt(TOTAL_CATALOG_TOKENS) + ' tok';
+    document.getElementById('spindle-tokens').textContent = formatInt(spindleTokens) + ' tok';
+    document.getElementById('spindle-sub').innerHTML =
+      HOUSE_KERNEL_TOKENS + ' house kernel + ' +
+      formatInt(topTwo[0].tokens) + ' (<code>' + escapeHtml(topTwo[0].ref) + '</code>) + ' +
+      formatInt(topTwo[1].tokens) + ' (<code>' + escapeHtml(topTwo[1].ref) + '</code>)';
+
+    document.getElementById('savings-pill').textContent =
+      savedPct + '% saved · ' + formatInt(savedPerTurn) + ' fewer tokens/turn';
+    document.getElementById('bar-bloat-label').textContent = formatInt(TOTAL_CATALOG_TOKENS) + ' tokens (100%)';
+    document.getElementById('bar-spindle-label').textContent =
+      formatInt(spindleTokens) + ' tokens (' + spindlePct + '%)';
+    document.getElementById('bar-spindle-fill').style.width = Math.max(2, parseFloat(spindlePct)) + '%';
+
+    var totalBloat = TOTAL_CATALOG_TOKENS * sessionTurns;
+    var totalSpindle = spindleTokens * sessionTurns;
+    var totalSaved = totalBloat - totalSpindle;
+    document.getElementById('turns-count').textContent = String(sessionTurns);
+    document.getElementById('session-summary').textContent =
+      sessionTurns + '-turn session: ' + formatInt(totalBloat) + ' tok always-loaded vs. ' +
+      formatInt(totalSpindle) + ' tok with Spindle (' + formatInt(totalSaved) + ' tok saved)';
+
+    // Render 25-skill catalog chip inventory
+    var chipsHtml = CATALOG.map(function (s) {
+      var active = Boolean(topRefs[s.ref]);
+      return '<span class="exp-chip' + (active ? ' exp-chip-active' : '') + '">' +
+        escapeHtml(s.ref) + ' · ' + s.tokens + 't</span>';
+    }).join('');
+    document.getElementById('catalog-chips').innerHTML = chipsHtml;
+
+    // Render ranked table rows
+    var tbody = document.getElementById('candidates-body');
+    tbody.innerHTML = ranked.map(function (item, idx) {
+      var isLoaded = idx < 2;
+      var rec = ledger[item.ref] || { helped: 0, hurt: 0 };
+      var shiftText = item.shift === 0
+        ? '<span class="exp-delta-zero">0.00</span>'
+        : (item.shift > 0
+          ? '<span class="exp-delta-pos">+' + item.shift.toFixed(2) + '</span>'
+          : '<span class="exp-delta-neg">' + item.shift.toFixed(2) + '</span>');
+
+      var statusBadge = isLoaded
+        ? '<span class="exp-pick-badge exp-pick-loaded">loaded</span>'
+        : '<span class="exp-pick-badge exp-pick-skipped">skipped</span>';
+
+      return '<tr>' +
+        '<td>#' + (idx + 1) + '</td>' +
+        '<td><code>' + escapeHtml(item.ref) + '</code>' + statusBadge +
+          '<div style="font-size:13px;color:var(--muted);margin-top:3px">' + escapeHtml(item.desc) + '</div></td>' +
+        '<td>' + item.base.toFixed(2) + '</td>' +
+        '<td>' + shiftText + '</td>' +
+        '<td><span class="exp-score-badge">' + item.finalScore.toFixed(2) + '</span></td>' +
+        '<td>' + formatInt(item.tokens) + '</td>' +
+        '<td><div class="exp-fb-group">' +
+          '<button type="button" class="exp-fb-btn exp-fb-btn-helped" data-fb="helped" data-ref="' + escapeHtml(item.ref) + '"' +
+            (rec.helped > 0 ? ' data-active="true"' : '') + '>+ Helped' + (rec.helped ? ' (' + rec.helped + ')' : '') + '</button>' +
+          '<button type="button" class="exp-fb-btn exp-fb-btn-hurt" data-fb="hurt" data-ref="' + escapeHtml(item.ref) + '"' +
+            (rec.hurt > 0 ? ' data-active="true"' : '') + '>− Hurt' + (rec.hurt ? ' (' + rec.hurt + ')' : '') + '</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    // Update ledger note
+    var ledgerNote = document.getElementById('ledger-note');
+    if (!lastFeedback) {
+      ledgerNote.innerHTML =
+        '<strong>Usage ledger (<code>~/.spindle/usage.jsonl</code>):</strong> No feedback recorded yet. ' +
+        'Click <code>+ Helped</code> on a runner-up or <code>− Hurt</code> on a top match to watch selection order shift live.';
+    } else {
+      var flag = lastFeedback.kind === 'helped' ? '--outcome accepted --helped' : '--outcome rejected --hurt';
+      ledgerNote.innerHTML =
+        '<strong>Latest receipt appended to <code>~/.spindle/usage.jsonl</code>:</strong> ' +
+        '<code>{"selection":"' + escapeHtml(task.selectionId) + '","' + escapeHtml(lastFeedback.kind) + '":["' +
+        escapeHtml(lastFeedback.ref) + '"]}</code> — recorded via <code>spindle report ' + flag + ' ' +
+        escapeHtml(lastFeedback.ref) + '</code>.';
+    }
+
+    // Update copyable CLI commands
+    var findCmd = 'spindle find "' + task.query + '"';
+    var useCmd = 'spindle use ' + topTwo[0].ref + '\nspindle use ' + topTwo[1].ref;
+    var reportCmd = lastFeedback && lastFeedback.kind === 'hurt'
+      ? 'spindle report --selection ' + task.selectionId + ' --outcome rejected --hurt ' + lastFeedback.ref
+      : 'spindle report --selection ' + task.selectionId + ' --outcome accepted --helped ' + topTwo[0].ref + ' --helped ' + topTwo[1].ref;
+
+    copyPayloads['cmd-find'] = findCmd;
+    copyPayloads['cmd-use'] = useCmd;
+    copyPayloads['cmd-report'] = reportCmd;
+
+    document.getElementById('cmd-find-preview').innerHTML =
+      '<span class="sp-term-p">$</span> ' + escapeHtml(findCmd) + '\n' +
+      '<span class="sp-term-o">*  yes  ' + topTwo[0].finalScore.toFixed(2) + '  ' + escapeHtml(topTwo[0].ref) + '\n' +
+      '*  yes  ' + topTwo[1].finalScore.toFixed(2) + '  ' + escapeHtml(topTwo[1].ref) + '\n' +
+      '   no   ' + ranked[2].finalScore.toFixed(2) + '  ' + escapeHtml(ranked[2].ref) + '  (kept out of context)\n' +
+      escapeHtml(task.selectionId) + ': 2 of 25 skills selected (~' + formatInt(spindleTokens) + ' tokens vs. ' + formatInt(TOTAL_CATALOG_TOKENS) + ')</span>';
+
+    document.getElementById('cmd-use-preview').innerHTML =
+      '<span class="sp-term-p">$</span> spindle use ' + escapeHtml(topTwo[0].ref) + '\n' +
+      '<span class="sp-term-o">~/.spindle/catalog/' + escapeHtml(topTwo[0].ref) + '/SKILL.md</span>\n' +
+      '<span class="sp-term-p">$</span> spindle use ' + escapeHtml(topTwo[1].ref) + '\n' +
+      '<span class="sp-term-o">~/.spindle/catalog/' + escapeHtml(topTwo[1].ref) + '/SKILL.md</span>';
+
+    document.getElementById('cmd-report-preview').innerHTML =
+      '<span class="sp-term-p">$</span> ' + escapeHtml(reportCmd) + '\n' +
+      '<span class="sp-term-ok">recorded outcome in ~/.spindle/usage.jsonl (future rankings updated)</span>';
+  }
+
+  // Task switcher
+  var taskTabs = Array.prototype.slice.call(document.querySelectorAll('#task-tabs .exp-task-btn'));
+  taskTabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentTaskKey = btn.dataset.task;
+      taskTabs.forEach(function (b) { b.setAttribute('aria-selected', String(b === btn)); });
+      render();
+    });
+  });
+
+  // Session turns slider
+  var turnsSlider = document.getElementById('turns-slider');
+  if (turnsSlider) {
+    turnsSlider.addEventListener('input', function () {
+      sessionTurns = parseInt(turnsSlider.value, 10) || 12;
+      render();
+    });
+  }
+
+  // Helped / Hurt event delegation
+  var candidatesBody = document.getElementById('candidates-body');
+  if (candidatesBody) {
+    candidatesBody.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-fb]');
+      if (!btn) return;
+      var ref = btn.dataset.ref;
+      var kind = btn.dataset.fb;
+      if (!ledger[ref]) ledger[ref] = { helped: 0, hurt: 0 };
+      ledger[ref][kind] += 1;
+      lastFeedback = { ref: ref, kind: kind };
+      render();
+    });
+  }
+
+  // Reset ledger
+  var resetBtn = document.getElementById('reset-ledger');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      ledger = {};
+      lastFeedback = null;
+      render();
+    });
+  }
+
+  // Copy buttons
+  function copyText(text, button) {
+    function markCopied() {
+      var prev = button.textContent;
+      button.textContent = 'Copied';
+      button.setAttribute('data-copied', 'true');
+      window.setTimeout(function () {
+        button.textContent = prev;
+        button.removeAttribute('data-copied');
+      }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+        button.textContent = 'Select & copy';
+      });
+    } else {
+      button.textContent = 'Select & copy';
+    }
+  }
+
+  var copyButtons = Array.prototype.slice.call(document.querySelectorAll('[data-copy-target]'));
+  copyButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.copyTarget;
+      copyText(copyPayloads[key] || '', btn);
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
