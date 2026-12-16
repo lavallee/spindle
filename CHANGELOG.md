@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
 - Added fast, read-only local diagnostics (`spindle doctor [--json] [--startup]`,
   schema `spindle.doctor/v1`) checking runtime/Python version, detected harnesses,
   house-rules digest sync, and catalog index availability, plus a top-level core
@@ -14,12 +16,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Added `-V`/`--version` flags to all four CLI entrypoints (`spindle`,
   `spindle-select`, `spindle-ctl`, `spindle-lab`), derived `spindle.__version__`
   from `importlib.metadata` with explicit `__all__`, refreshed `docs/llms.txt`
-  and root `llms.txt` for v0.11.0, added `examples/README.md` with CI smoke tests,
-  and added an OIDC Trusted Publisher workflow template (`.github/workflows/publish.yml`).
+  and root `llms.txt`, added `examples/README.md` with CI smoke tests, and added
+  an OIDC Trusted Publisher workflow template (`.github/workflows/publish.yml`).
+- Added similarity-ranked `"did you mean"` suggestions to `spindle use`
+  (`src/spindle/catalog.py`) when a catalog ref or skill name is misspelled.
+- Made `InventoryDigestCache.record()` degrade gracefully on read-only
+  filesystems (`OSError`) without poisoning in-memory digests on disk collision,
+  and isolated `tests/test_leases.py` (`SPINDLE_HOME`) and
+  `tests/test_e2e_active_dist.py` (`tmp_path_factory`) for hermetic test runs.
+- Added `scripts/check_version_sync.py` (with automated tests) guarding version
+  parity across `pyproject.toml`, `spindle.__version__`, plugin manifests,
+  `README.md`, `llms.txt`, and `docs/llms.txt`, and fixed unused import lint in
+  `src/spindle/doctor.py`.
 - Redesigned the documentation brochure site (`docs/index.html`) on the Admiralty
   OSS design system with an interactive CLI preview, 7-harness matrix, interactive
   skill-routing and token-budget explorer (`docs/explorer.html`), and answer-first
-  comparison page (`docs/vs-skills-sh.html`).
+  comparison page (`docs/vs-skills-sh.html`); upgraded vendored `artoo-kit` from
+  `0.1.0` to `0.8.1`, moved GTM to post-verify `scripts/inject_analytics.py`, and
+  brought `artoo doctor .` to `1/1 artifacts clean`.
 
 ## [0.11.0] - 2026-12-06
 

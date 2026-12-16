@@ -5,7 +5,7 @@ description = "Spindle chooses, hands over, and tracks the skills coding agents 
 kind = "explainer"
 status = "live"
 created = "2026-07-11"
-updated = "2026-12-12"
+updated = "2026-12-16"
 
 [build]
 site = "docs"
