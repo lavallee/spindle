@@ -1,14 +1,13 @@
 """End-to-end: SPINDLE_ACTIVE_DIST_DIR override swaps active distribution content.
 
 Checkpoint B verification:
-  - /tmp/stub-dist is created with fake peers and verdicts.
+  - A temporary stub distribution is created with fake peers and verdicts.
   - Setting SPINDLE_ACTIVE_DIST_DIR routes peers/verdicts reads to the stub.
   - Unsetting the var returns resolution to the sample distribution.
 """
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 import pytest
@@ -16,8 +15,6 @@ import pytest
 import spindle.active as active_mod
 import spindle.peers as peers_mod
 import spindle.verdicts as verdicts_mod
-
-STUB_DIST = Path("/tmp/stub-dist")
 
 _PEERS_TOML = """\
 # stub peer registry — e2e test fixture
@@ -58,20 +55,21 @@ def _force_sample_only(monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def stub_dist():
-    """Create /tmp/stub-dist with fake peers and verdicts; clean up after."""
-    (STUB_DIST / "peers").mkdir(parents=True, exist_ok=True)
-    (STUB_DIST / "peers" / "peers.toml").write_text(_PEERS_TOML)
+def stub_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Create a hermetic stub distribution with fake peers and verdicts."""
+    dist = tmp_path_factory.mktemp("stub-dist")
+    (dist / "peers").mkdir(parents=True, exist_ok=True)
+    (dist / "peers" / "peers.toml").write_text(_PEERS_TOML, encoding="utf-8")
 
-    (STUB_DIST / "verdicts").mkdir(parents=True, exist_ok=True)
-    (STUB_DIST / "verdicts" / "stub-verdict.md").write_text(_VERDICT_MD)
+    (dist / "verdicts").mkdir(parents=True, exist_ok=True)
+    (dist / "verdicts" / "stub-verdict.md").write_text(_VERDICT_MD, encoding="utf-8")
 
-    (STUB_DIST / "scout").mkdir(parents=True, exist_ok=True)
-    (STUB_DIST / "scout" / "scout-pass.md").write_text("# stub scout pass\n")
+    (dist / "scout").mkdir(parents=True, exist_ok=True)
+    (dist / "scout" / "scout-pass.md").write_text(
+        "# stub scout pass\n", encoding="utf-8"
+    )
 
-    yield STUB_DIST
-
-    shutil.rmtree(STUB_DIST, ignore_errors=True)
+    return dist
 
 
 # ---------------------------------------------------------------------------
@@ -80,11 +78,11 @@ def stub_dist():
 
 
 def test_stub_dist_peers_toml_exists(stub_dist):
-    assert (STUB_DIST / "peers" / "peers.toml").exists()
+    assert (stub_dist / "peers" / "peers.toml").exists()
 
 
 def test_stub_dist_verdict_exists(stub_dist):
-    assert (STUB_DIST / "verdicts" / "stub-verdict.md").exists()
+    assert (stub_dist / "verdicts" / "stub-verdict.md").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -94,27 +92,27 @@ def test_stub_dist_verdict_exists(stub_dist):
 
 def test_override_peers_reads_stub(stub_dist, monkeypatch):
     """SPINDLE_ACTIVE_DIST_DIR routes peers.list_peers() to stub-dist content."""
-    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(STUB_DIST))
+    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(stub_dist))
     peers = peers_mod.list_peers()
     assert any(p["slug"] == "stub-peer" for p in peers)
 
 
 def test_override_verdicts_reads_stub(stub_dist, monkeypatch):
     """SPINDLE_ACTIVE_DIST_DIR routes verdicts.list_verdicts() to stub-dist content."""
-    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(STUB_DIST))
+    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(stub_dist))
     verdicts = verdicts_mod.list_verdicts()
     assert any(v.get("slug") == "stub-verdict" for v in verdicts)
 
 
 def test_override_source_dir_is_stub(stub_dist, monkeypatch):
     """SPINDLE_ACTIVE_DIST_DIR makes active.source_dir() return the stub path."""
-    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(STUB_DIST))
-    assert active_mod.source_dir() == STUB_DIST
+    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(stub_dist))
+    assert active_mod.source_dir() == stub_dist
 
 
 def test_override_active_distribution_is_anonymous(stub_dist, monkeypatch):
     """SPINDLE_ACTIVE_DIST_DIR yields the 'anonymous' distribution name."""
-    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(STUB_DIST))
+    monkeypatch.setenv("SPINDLE_ACTIVE_DIST_DIR", str(stub_dist))
     assert active_mod.active_distribution() == active_mod.ANONYMOUS
 
 

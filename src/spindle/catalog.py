@@ -13,6 +13,7 @@ branch and reports what a newer commit would add, change, or remove;
 
 from __future__ import annotations
 
+import difflib
 import fnmatch
 import json
 import os
@@ -256,14 +257,46 @@ def read_roots(index: dict[str, Any]) -> list[str]:
     return sorted(roots)
 
 
+def _close_refs(
+    skills: list[dict[str, Any]],
+    ref: str,
+    *,
+    n: int = 3,
+    cutoff: float = 0.6,
+) -> list[str]:
+    refs_by_name: dict[str, list[str]] = {}
+    all_refs: list[str] = []
+    for entry in skills:
+        entry_ref = entry["ref"]
+        all_refs.append(entry_ref)
+        refs_by_name.setdefault(entry["name"], []).append(entry_ref)
+
+    suggestions: set[str] = set()
+    for matched_ref in difflib.get_close_matches(ref, all_refs, n=n, cutoff=cutoff):
+        suggestions.add(matched_ref)
+    for matched_name in difflib.get_close_matches(
+        ref, list(refs_by_name), n=n, cutoff=cutoff
+    ):
+        suggestions.update(refs_by_name[matched_name])
+    return sorted(suggestions)[:n]
+
+
 def find_entry(index: dict[str, Any], ref: str) -> dict[str, Any]:
     """Look a skill up by ``source/name``, or by bare name when it is unambiguous."""
+    skills = index.get("skills", [])
     matches = [
         entry
-        for entry in index.get("skills", [])
+        for entry in skills
         if entry["ref"] == ref or ("/" not in ref and entry["name"] == ref)
     ]
     if not matches:
+        suggestions = _close_refs(skills, ref)
+        if suggestions:
+            options = ", ".join(suggestions)
+            raise HouseError(
+                f"no catalog skill named {ref!r}; did you mean: {options}? "
+                "(try `spindle find`)"
+            )
         raise HouseError(f"no catalog skill named {ref!r}; try `spindle find`")
     if len(matches) > 1:
         options = ", ".join(entry["ref"] for entry in matches)

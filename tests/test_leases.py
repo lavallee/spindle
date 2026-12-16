@@ -31,6 +31,11 @@ from spindle.lifecycle import (
 from spindle.startup import run_startup
 
 
+@pytest.fixture(autouse=True)
+def _isolate_spindle_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SPINDLE_HOME", str(tmp_path / "spindle-home"))
+
+
 def _skill(root: Path, name: str = "review") -> Path:
     skill = root / name
     skill.mkdir(parents=True)
