@@ -9,19 +9,19 @@
 
 Skills are instruction files an agent loads to do a kind of work well. Installing hundreds of them makes agents worse because a harness shows every installed skill's description on every turn. Spindle splits the list in two: a small house that is always on, and everything else, which is searched, judged, and handed over only for the task at hand.
 
-#### 01 · The house
+#### The house
 
 `spindle house`
 
 One versioned directory of rules every harness loads and a small kernel of skills linked into every harness. Install it per machine with `spindle house setup`; projects opt into named patterns.
 
-#### 02 · The catalog
+#### The catalog
 
 `spindle catalog`
 
 Skill sources pinned to exact commits, indexed without running anything in them. Hundreds of skills stay available and none of them crowd the model's always-on list.
 
-#### 03 · Choose and learn
+#### Choose and learn
 
 `find` · `use` · `brief` · `report`
 

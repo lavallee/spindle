@@ -3,12 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <title>Spindle Explorer — Interactive Skill-Routing &amp; Token-Budget Simulator</title>
 <meta name="description" content="Compare always-loaded system prompts (~28k tokens per turn) against Spindle on-demand skill routing (~1.4k tokens) across 25 catalog skills, with live helped/hurt eval feedback.">
 <link rel="canonical" href="https://lavallee.github.io/spindle/explorer.html">
@@ -33,6 +27,7 @@
 </script>
 <style>
 /* Explorer-specific Admiralty layout (zero CDNs) */
+:root { --sp-term-ok: #8ee5bc; }
 .exp-meta {
   display: flex;
   flex-wrap: wrap;
@@ -307,10 +302,10 @@
 .sp-term-c { color: var(--sounding); }
 .sp-term-p { color: var(--magenta-d); user-select: none; }
 .sp-term-o { color: var(--mist); }
-.sp-term-ok { color: #8ee5bc; }
+.sp-term-ok { color: var(--sp-term-ok); }
 .adm-copy-btn[data-copied="true"] {
   border-color: var(--stbd);
-  color: #8ee5bc;
+  color: var(--sp-term-ok);
 }
 
 .exp-catalog-details {

@@ -1,6 +1,5 @@
-/* artoo-kit tokens — the design spine. Never hardcode a hex in pages;
-   reference a token. Dark is the default; light via [data-theme="light"]
-   or the OS preference. */
+/* artoo-kit tokens — Artoo's accessible public-artifact foundation. Light is the
+   default; dark is available only through an explicit [data-theme="dark"]. */
 
 :root {
   /* primitives */
@@ -34,27 +33,33 @@
   --chart-7: #f0e442;
   --chart-8: #999999;
 
-  /* semantic — dark default */
-  --bg: var(--p-zinc-950);
-  --surface: var(--p-zinc-900);
-  --surface-2: var(--p-zinc-850);
-  --border: #2c3038;
-  --border-strong: #3a3f4a;
-  --text: var(--p-zinc-100);
-  --text-2: var(--p-zinc-300);
-  --muted: var(--p-zinc-400);
-  --accent: var(--p-accent-400);
+  /* semantic — explicit light editorial default */
+  --bg: var(--p-cream-50);
+  --surface: #ffffff;
+  --surface-2: var(--p-cream-100);
+  --border: var(--p-cream-200);
+  --border-strong: #d8d0bf;
+  --text: var(--p-ink-900);
+  --text-2: #333a49;
+  --muted: var(--p-ink-600);
+  --accent: var(--p-accent-600);
   --accent-strong: var(--p-accent-500);
-  --success: var(--p-green-400);
-  --warn: var(--p-amber-400);
-  --danger: var(--p-red-400);
-  --code-bg: #14161b;
-  --selection: #2b4a86;
+  --success: #277553;
+  --warn: #8a5a00;
+  --danger: #a33b32;
+  --code-bg: #f0ece3;
+  --selection: #c7d7f5;
 
-  /* typography — system stacks only */
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: Charter, "Iowan Old Style", Georgia, Cambria, "Times New Roman", serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  /* editorial type roles — offline system stacks only */
+  --font-prose: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --font-display: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-numeric: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* compatibility aliases for already-authored pages that opt into this kit */
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-prose);
+  --font-mono: var(--font-numeric);
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -80,12 +85,10 @@
   --sp-16: 4rem;
   --sp-24: 6rem;
 
-  /* shape, elevation, motion */
+  /* shape and motion */
   --radius-sm: 4px;
   --radius: 8px;
   --radius-lg: 14px;
-  --shadow-1: 0 1px 3px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 4px 16px rgb(0 0 0 / 0.35);
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
   --dur: 200ms;
@@ -93,45 +96,142 @@
   --measure: 68ch;      /* prose line length */
   --margin-col: 200px;  /* article margin-note gutter */
 
-  color-scheme: dark;
-}
-
-[data-theme="light"] {
-  --bg: var(--p-cream-50);
-  --surface: #ffffff;
-  --surface-2: var(--p-cream-100);
-  --border: var(--p-cream-200);
-  --border-strong: #d8d0bf;
-  --text: var(--p-ink-900);
-  --text-2: #333a49;
-  --muted: var(--p-ink-600);
-  --accent: var(--p-accent-600);
-  --accent-strong: var(--p-accent-500);
-  --code-bg: #f0ece3;
-  --selection: #c7d7f5;
-  --shadow-1: 0 1px 3px rgb(31 36 48 / 0.08);
-  --shadow-2: 0 4px 16px rgb(31 36 48 / 0.10);
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="light"]) {
-    --bg: var(--p-cream-50);
-    --surface: #ffffff;
-    --surface-2: var(--p-cream-100);
-    --border: var(--p-cream-200);
-    --border-strong: #d8d0bf;
-    --text: var(--p-ink-900);
-    --text-2: #333a49;
-    --muted: var(--p-ink-600);
-    --accent: var(--p-accent-600);
-    --accent-strong: var(--p-accent-500);
-    --code-bg: #f0ece3;
-    --selection: #c7d7f5;
-    --shadow-1: 0 1px 3px rgb(31 36 48 / 0.08);
-    --shadow-2: 0 4px 16px rgb(31 36 48 / 0.10);
-    color-scheme: light;
-  }
+[data-theme="dark"] {
+  --bg: var(--p-zinc-950);
+  --surface: var(--p-zinc-900);
+  --surface-2: var(--p-zinc-850);
+  --border: #2c3038;
+  --border-strong: #3a3f4a;
+  --text: var(--p-zinc-100);
+  --text-2: var(--p-zinc-300);
+  --muted: var(--p-zinc-400);
+  --accent: var(--p-accent-400);
+  --accent-strong: var(--p-accent-500);
+  --success: var(--p-green-400);
+  --warn: var(--p-amber-400);
+  --danger: var(--p-red-400);
+  --code-bg: #14161b;
+  --selection: #2b4a86;
+  color-scheme: dark;
+}
+
+/* -- looks ------------------------------------------------------------------
+   A look is a named set of token overrides: `look = "ledger"` in artifact.toml
+   puts data-look on <html>. The kit owns the floor (spacing, type scale,
+   components); a look supplies the face, so two artifacts built from the same
+   blocks do not have to look like one product. Every look keeps text, muted,
+   and accent at WCAG AA or better on bg, surface, and surface-2, in light and
+   dark. The default ("editorial") is the :root palette above. */
+
+/* ledger — cool paper, sans throughout, tight radii: dense reports and data */
+[data-look="ledger"] {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --border: #dde2ea;
+  --border-strong: #c5ccd8;
+  --text: #18202c;
+  --text-2: #2f3a4b;
+  --muted: #556074;
+  --accent: #0f6b70;
+  --accent-strong: #0b5559;
+  --code-bg: #eef1f5;
+  --selection: #bfe3e4;
+  --font-prose: var(--font-ui);
+  --font-display: var(--font-ui);
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 6px;
+}
+
+[data-look="ledger"][data-theme="dark"] {
+  --bg: #0d1117;
+  --surface: #151b23;
+  --surface-2: #1b222c;
+  --border: #2a323d;
+  --border-strong: #38414d;
+  --text: #e6eaf0;
+  --text-2: #c3cad5;
+  --muted: #8e98a7;
+  --accent: #4fc1c6;
+  --accent-strong: #7fd6d9;
+  --code-bg: #11161d;
+  --selection: #1d4f52;
+}
+
+/* broadsheet — white newsprint, high-contrast serif, one red, square corners */
+[data-look="broadsheet"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f2;
+  --border: #e2e2de;
+  --border-strong: #1a1a1a;
+  --text: #111111;
+  --text-2: #2b2b2b;
+  --muted: #5c5c5c;
+  --accent: #b3261e;
+  --accent-strong: #8e1d17;
+  --code-bg: #f4f4f2;
+  --selection: #f6c9c5;
+  --font-prose: Georgia, "Times New Roman", Times, serif;
+  --font-display: "Bodoni 72", Didot, "Big Caslon", "Times New Roman", Georgia, serif;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+}
+
+[data-look="broadsheet"][data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1a1a1a;
+  --surface-2: #222222;
+  --border: #2e2e2e;
+  --border-strong: #e0e0dc;
+  --text: #f2f2f0;
+  --text-2: #d4d4d0;
+  --muted: #a3a3a0;
+  --accent: #ff7a6e;
+  --accent-strong: #ff9c93;
+  --code-bg: #1a1a1a;
+  --selection: #5a2622;
+}
+
+/* field — warm and soft, sans prose, olive accent, generous radii: explainers */
+[data-look="field"] {
+  --bg: #f6f4ec;
+  --surface: #fffdf7;
+  --surface-2: #efece0;
+  --border: #e2ddca;
+  --border-strong: #cfc7ad;
+  --text: #23261c;
+  --text-2: #3a3e30;
+  --muted: #5d624f;
+  --accent: #4a671d;
+  --accent-strong: #3a5216;
+  --code-bg: #efece0;
+  --selection: #dbe6c2;
+  --font-prose: var(--font-ui);
+  --font-display: "Avenir Next", Avenir, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 18px;
+}
+
+[data-look="field"][data-theme="dark"] {
+  --bg: #14160f;
+  --surface: #1c1f16;
+  --surface-2: #23271c;
+  --border: #33382a;
+  --border-strong: #454b39;
+  --text: #ecebe1;
+  --text-2: #cfd0c0;
+  --muted: #a6a893;
+  --accent: #a9c96b;
+  --accent-strong: #c3dd90;
+  --code-bg: #191c13;
+  --selection: #3d4a24;
 }
 
 @media (prefers-reduced-motion: reduce) {

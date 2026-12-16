@@ -3,12 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <title>Spindle — the right skills for each agent task</title>
 <meta name="description" content="Spindle keeps a small set of rules and skills always on across 7 coding-agent harnesses, a commit-pinned catalog searched only when a task calls for it, and a judged record of whether each skill helped.">
 <link rel="canonical" href="https://lavallee.github.io/spindle/">
@@ -33,6 +27,7 @@
 </script>
 <style>
 /* Spindle-specific Admiralty extensions (zero vendor drift) */
+:root { --sp-term-ok: #8ee5bc; }
 .sp-meta {
   display: flex;
   flex-wrap: wrap;
@@ -73,7 +68,7 @@
 .sp-term-c { color: var(--sounding); }
 .sp-term-p { color: var(--magenta-d); user-select: none; }
 .sp-term-o { color: var(--mist); }
-.sp-term-ok { color: #8ee5bc; }
+.sp-term-ok { color: var(--sp-term-ok); }
 
 .sp-row-tag {
   display: inline-block;
@@ -111,7 +106,7 @@
 }
 .adm-copy-btn[data-copied="true"] {
   border-color: var(--stbd);
-  color: #8ee5bc;
+  color: var(--sp-term-ok);
 }
 
 .pagenav {
@@ -269,21 +264,21 @@ sel_d2a824a42e1e: shortlist by text match only; judge the descriptions yourself,
       <ul class="adm-rows">
         <li class="adm-row">
           <div>
-            <h3>01 · The house</h3>
+            <h3>The house</h3>
             <span class="sp-row-tag"><code>spindle house</code></span>
           </div>
           <p>One versioned directory of rules every harness loads and a small kernel of skills linked into every harness. Install it per machine with <code>spindle house setup</code>; projects opt into named patterns.</p>
         </li>
         <li class="adm-row">
           <div>
-            <h3>02 · The catalog</h3>
+            <h3>The catalog</h3>
             <span class="sp-row-tag"><code>spindle catalog</code></span>
           </div>
           <p>Skill sources pinned to exact commits, indexed without running anything in them. Hundreds of skills stay available and none of them crowd the model's always-on list.</p>
         </li>
         <li class="adm-row">
           <div>
-            <h3>03 · Choose and learn</h3>
+            <h3>Choose and learn</h3>
             <span class="sp-row-tag"><code>find</code> · <code>use</code> · <code>brief</code> · <code>report</code></span>
           </div>
           <p>For each task, rank the catalog, let a judge decide whether any skill would materially help, hand it over by path, then record how the work was judged. The next choice uses that record.</p>

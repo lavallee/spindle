@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tomllib
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -38,6 +39,11 @@ NAV = re.compile(r'(?:<!-- nav:begin -->.*?<!-- nav:end -->|<nav class="site-nav
 PAGENAV = re.compile(r'<nav class="pagenav">.*?</nav>', re.S)
 
 
+def project_version() -> str:
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return str(data["project"]["version"])
+
+
 def nav_html(current: str) -> str:
     current_mark = ' aria-current="page"'
     links = "\n".join(
@@ -45,13 +51,14 @@ def nav_html(current: str) -> str:
         for name, label, _title in PAGES
     )
     if current == "index.html":
+        version = escape(project_version())
         return (
             "<!-- nav:begin -->\n"
             '<nav class="adm-nav" aria-label="Primary">\n'
             '  <a class="adm-brand" href="index.html">\n'
             '    <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">\n'
             '    <span class="adm-brand-name">spindle</span>\n'
-            '    <span class="adm-ver">v0.11.0</span>\n'
+            f'    <span class="adm-ver">v{version}</span>\n'
             "  </a>\n"
             '  <div class="adm-nav-links">\n'
             f"{links}\n"
