@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import tempfile
 import tomllib
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -166,6 +167,7 @@ class InventoryDigestCache:
 
     def __init__(self, root: Path | None = None) -> None:
         self.root = root or paths.inventory_digest_cache_dir()
+        self._memory: dict[str, str] = {}
 
     def get(self, source: str | Path, metadata_digest: str | None) -> str | None:
         if metadata_digest is None:
@@ -174,10 +176,13 @@ class InventoryDigestCache:
         cache_id = content_id(
             {"source_path": source_path, "metadata_digest": metadata_digest}
         )
+        cached = self._memory.get(cache_id)
+        if cached is not None:
+            return cached
         target = self.root / f"{_digest_hex(cache_id)}.json"
-        if not target.is_file():
-            return None
         try:
+            if not target.is_file():
+                return None
             raw = json.loads(target.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return None
@@ -189,7 +194,10 @@ class InventoryDigestCache:
         ):
             return None
         digest = raw.get("content_digest")
-        return digest if _is_content_id(digest) else None
+        if _is_content_id(digest):
+            self._memory[cache_id] = digest
+            return digest
+        return None
 
     def record(
         self,
@@ -203,6 +211,11 @@ class InventoryDigestCache:
         cache_id = content_id(
             {"source_path": source_path, "metadata_digest": metadata_digest}
         )
+        existing_mem = self._memory.get(cache_id)
+        if existing_mem is not None and existing_mem != content_digest:
+            raise LifecycleError(f"inventory digest cache collision for {cache_id}")
+        self._memory[cache_id] = content_digest
+
         payload = {
             "schema": INVENTORY_DIGEST_CACHE_SCHEMA,
             "cache_id": cache_id,
@@ -210,23 +223,49 @@ class InventoryDigestCache:
             "metadata_digest": metadata_digest,
             "content_digest": content_digest,
         }
-        self.root.mkdir(parents=True, exist_ok=True)
         target = self.root / f"{_digest_hex(cache_id)}.json"
         serialized = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-        if target.exists():
-            if target.read_text(encoding="utf-8") != serialized:
-                raise LifecycleError(f"inventory digest cache collision at {target}")
-            return
         try:
-            descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            if target.read_text(encoding="utf-8") != serialized:
-                raise LifecycleError(f"inventory digest cache collision at {target}")
+            self.root.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                if target.read_text(encoding="utf-8") != serialized:
+                    raise LifecycleError(
+                        f"inventory digest cache collision at {target}"
+                    )
+                return
+        except OSError:
             return
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(serialized)
-            handle.flush()
-            os.fsync(handle.fileno())
+
+        tmp_path: Path | None = None
+        try:
+            descriptor, raw_tmp = tempfile.mkstemp(
+                prefix=f".{_digest_hex(cache_id)}.",
+                suffix=".tmp",
+                dir=self.root,
+            )
+            tmp_path = Path(raw_tmp)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                handle.write(serialized)
+                handle.flush()
+                os.fsync(handle.fileno())
+            try:
+                os.link(tmp_path, target)
+            except FileExistsError:
+                if target.read_text(encoding="utf-8") != serialized:
+                    raise LifecycleError(
+                        f"inventory digest cache collision at {target}"
+                    )
+            except OSError:
+                os.replace(tmp_path, target)
+                tmp_path = None
+        except OSError:
+            return
+        finally:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def resolve(self, source: str | Path, *, mode: str) -> str | None:
         if mode not in {"deep", "cache-only"}:

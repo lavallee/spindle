@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import errno
 import json
+import os
+import tempfile
 from pathlib import Path
 
 import spindle.inventory as inventory_mod
@@ -433,3 +436,65 @@ def test_cache_only_inventory_reuses_proof_and_fails_closed_after_drift(
     assert drifted.inventory_id != deep.inventory_id
     assert drifted.entries_for("review")[0].content_digest is None
     assert drifted.entries_for("review")[0].state is InventoryState.STALE_OWNED
+
+
+def test_digest_cache_degrades_gracefully_on_readonly_cache_root(
+    tmp_path, monkeypatch
+):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    root = repo / ".agents" / "skills"
+    root.mkdir(parents=True)
+    source = _skill(tmp_path / "sources", "review", "readonly body\n")
+    projection = root / "review"
+    projection.symlink_to(source)
+    store = _store(tmp_path)
+    _record(store, repo=repo, projection=projection, source=source, name="review")
+    lock = _lock(repo, "codex", [("review", projection, source, None)])
+
+    readonly_root = tmp_path / "readonly-cache"
+    readonly_root.mkdir()
+    readonly_root.chmod(0o555)
+    try:
+        cache = InventoryDigestCache(readonly_root)
+        # Also simulate EROFS explicitly so the test holds even under root/CAP_DAC_OVERRIDE.
+        if os.geteuid() == 0:
+            monkeypatch.setattr(
+                tempfile,
+                "mkstemp",
+                lambda **_kwargs: (_ for _ in ()).throw(
+                    OSError(errno.EROFS, "Read-only file system")
+                ),
+            )
+        inv = scan_effective_inventory(
+            repo,
+            "codex",
+            lock=lock,
+            ownership_store=store,
+            roots=(DiscoveryRoot("repo:.", root),),
+            digest_cache=cache,
+        )
+        assert inv.entries_for("review")[0].state is InventoryState.EXPECTED_OWNED
+        assert inv.entries_for("review")[0].content_digest == digest_path(source)
+        # In-memory cache remains usable for cache-only lookups.
+        assert cache.resolve(source, mode="cache-only") == digest_path(source)
+        assert list(readonly_root.iterdir()) == []
+    finally:
+        readonly_root.chmod(0o755)
+
+
+def test_digest_cache_cleans_up_temp_file_on_write_oserror(tmp_path, monkeypatch):
+    source = _skill(tmp_path / "sources", "review", "partial write\n")
+    cache_root = tmp_path / "digest-cache"
+    cache = InventoryDigestCache(cache_root)
+
+    def _fail_fsync(_fd: int) -> None:
+        raise OSError(errno.EROFS, "Read-only file system")
+
+    monkeypatch.setattr(inventory_mod.os, "fsync", _fail_fsync)
+
+    resolved = cache.resolve(source, mode="deep")
+
+    assert resolved == digest_path(source)
+    assert cache.resolve(source, mode="cache-only") == resolved
+    assert list(cache_root.iterdir()) == []
