@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import spindle
+
 
 ROOT = Path(__file__).parents[1]
 DOCS = ROOT / "docs"
 PUBLIC_PAGES = (
     "index.html",
+    "explorer.html",
+    "vs-skills-sh.html",
     "rationale.html",
     "house.html",
     "catalog.html",
@@ -73,7 +78,7 @@ def test_readme_and_agent_docs_lead_with_the_house_and_catalog():
     assert "$spindle inspect" in readme
     assert "/spindle inspect" in readme
     assert "try before adopting" in readme.lower()
-    assert "Spindle (v0.11.0)" in llms
+    assert f"Spindle (v{spindle.__version__})" in llms
     assert "inspect → try/borrow → compose → bootstrap" in llms
     assert "spindle harness context" in llms
     assert "codex plugin add spindle@lyra-forge" in llms
@@ -99,3 +104,20 @@ def test_operational_examples_keep_mutation_and_retirement_explicit():
     assert "eval matrix validate matrix.toml" in guide
     assert "harness setup --harness codex --here --dry-run" in guide
     assert "configured-unverified" in guide
+
+
+def test_root_llms_txt_matches_docs_llms_txt():
+    script = ROOT / "scripts" / "check_version_sync.py"
+    spec = importlib.util.spec_from_file_location("check_version_sync", script)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    root_llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+    docs_llms = (DOCS / "llms.txt").read_text(encoding="utf-8")
+
+    for page in ("explorer.html", "vs-skills-sh.html"):
+        assert page in root_llms
+        assert page in docs_llms
+    assert f"Spindle (v{spindle.__version__})" in root_llms
+    assert mod.normalize_root_llms(root_llms) == docs_llms
