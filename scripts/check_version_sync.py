@@ -11,7 +11,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-_INSTALL_TAG_RE = re.compile(r"spindle@v([0-9]+\.[0-9]+\.[0-9]+(?:[a-zA-Z0-9.-]*)?)")
+_INSTALL_TAG_RE = re.compile(
+    r"spindle@v([0-9]+\.[0-9]+\.[0-9]+(?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)"
+)
 _LLMS_HEADING_RE = re.compile(r"^# Spindle \(v([^)]+)\)", re.MULTILINE)
 _INIT_FALLBACK_RE = re.compile(r'__version__\s*=\s*"([^"]+)"')
 _ROOT_DOCS_REF_RE = re.compile(r"\[docs/([^\]]+)\]\(docs/\1\)")

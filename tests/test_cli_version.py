@@ -106,3 +106,11 @@ def test_version_sync_guard_catches_synthetic_drift(tmp_path: Path) -> None:
     assert ".claude-plugin/plugin.json" in joined
     assert "README.md" in joined
     assert "llms.txt <-> docs/llms.txt parity drift" in joined
+
+
+def test_install_tag_regex_ignores_trailing_sentence_period() -> None:
+    mod = _load_version_sync_module()
+    assert mod._INSTALL_TAG_RE.findall("Install spindle@v0.12.0.") == ["0.12.0"]
+    assert mod._INSTALL_TAG_RE.findall("Install spindle@v0.12.0-rc.1.") == [
+        "0.12.0-rc.1"
+    ]

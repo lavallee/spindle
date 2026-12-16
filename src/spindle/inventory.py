@@ -214,7 +214,6 @@ class InventoryDigestCache:
         existing_mem = self._memory.get(cache_id)
         if existing_mem is not None and existing_mem != content_digest:
             raise LifecycleError(f"inventory digest cache collision for {cache_id}")
-        self._memory[cache_id] = content_digest
 
         payload = {
             "schema": INVENTORY_DIGEST_CACHE_SCHEMA,
@@ -232,8 +231,10 @@ class InventoryDigestCache:
                     raise LifecycleError(
                         f"inventory digest cache collision at {target}"
                     )
+                self._memory[cache_id] = content_digest
                 return
         except OSError:
+            self._memory[cache_id] = content_digest
             return
 
         tmp_path: Path | None = None
@@ -259,6 +260,7 @@ class InventoryDigestCache:
                 os.replace(tmp_path, target)
                 tmp_path = None
         except OSError:
+            self._memory[cache_id] = content_digest
             return
         finally:
             if tmp_path is not None:
@@ -266,6 +268,7 @@ class InventoryDigestCache:
                     tmp_path.unlink(missing_ok=True)
                 except OSError:
                     pass
+        self._memory[cache_id] = content_digest
 
     def resolve(self, source: str | Path, *, mode: str) -> str | None:
         if mode not in {"deep", "cache-only"}:

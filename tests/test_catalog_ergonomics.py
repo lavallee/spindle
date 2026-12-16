@@ -99,6 +99,26 @@ def test_find_entry_deduplicates_and_caps_suggestions():
     )
 
 
+def test_find_entry_ranks_higher_similarity_ahead_of_alphabetical_matches():
+    index = {
+        "schema": catalog.CATALOG_INDEX_SCHEMA,
+        "sources": [],
+        "skills": [
+            {"ref": "a/review-en", "source": "a", "name": "review-en"},
+            {"ref": "b/review-e1", "source": "b", "name": "review-e1"},
+            {"ref": "c/review-e2", "source": "c", "name": "review-e2"},
+            {"ref": "z/review-eng", "source": "z", "name": "review-eng"},
+        ],
+    }
+    with pytest.raises(HouseError) as exc_info:
+        catalog.find_entry(index, "revew-eng")
+    message = str(exc_info.value)
+    assert message == (
+        "no catalog skill named 'revew-eng'; did you mean: "
+        "z/review-eng, a/review-en, b/review-e1? (try `spindle find`)"
+    )
+
+
 def test_find_entry_keeps_fallback_message_when_no_close_match():
     index = _sample_index()
     with pytest.raises(HouseError) as exc_info:

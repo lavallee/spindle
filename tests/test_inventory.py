@@ -8,6 +8,8 @@ import os
 import tempfile
 from pathlib import Path
 
+import pytest
+
 import spindle.inventory as inventory_mod
 from spindle.inventory import (
     DisabledRules,
@@ -21,6 +23,7 @@ from spindle.inventory import (
 )
 from spindle.lifecycle import (
     ExpectedProjection,
+    LifecycleError,
     OwnershipRecord,
     OwnershipStore,
     SurfaceLock,
@@ -498,3 +501,24 @@ def test_digest_cache_cleans_up_temp_file_on_write_oserror(tmp_path, monkeypatch
     assert resolved == digest_path(source)
     assert cache.resolve(source, mode="cache-only") == resolved
     assert list(cache_root.iterdir()) == []
+
+
+def test_digest_cache_disk_collision_does_not_poison_memory(tmp_path):
+    source = _skill(tmp_path / "sources", "review", "collision check\n")
+    cache_root = tmp_path / "digest-cache"
+    metadata_digest = "sha256:" + "1" * 64
+    digest_a = "sha256:" + "a" * 64
+    digest_b = "sha256:" + "b" * 64
+
+    writer = InventoryDigestCache(cache_root)
+    writer.record(source, metadata_digest, digest_a)
+
+    # Fresh cache instance has empty _memory but sees digest_a on disk.
+    fresh = InventoryDigestCache(cache_root)
+    with pytest.raises(LifecycleError, match="inventory digest cache collision"):
+        fresh.record(source, metadata_digest, digest_b)
+
+    assert fresh.get(source, metadata_digest) == digest_a
+    # Recording the matching digest A still succeeds.
+    fresh.record(source, metadata_digest, digest_a)
+    assert fresh.get(source, metadata_digest) == digest_a

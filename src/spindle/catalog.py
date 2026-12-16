@@ -264,21 +264,20 @@ def _close_refs(
     n: int = 3,
     cutoff: float = 0.6,
 ) -> list[str]:
-    refs_by_name: dict[str, list[str]] = {}
-    all_refs: list[str] = []
+    scored: dict[str, float] = {}
     for entry in skills:
         entry_ref = entry["ref"]
-        all_refs.append(entry_ref)
-        refs_by_name.setdefault(entry["name"], []).append(entry_ref)
-
-    suggestions: set[str] = set()
-    for matched_ref in difflib.get_close_matches(ref, all_refs, n=n, cutoff=cutoff):
-        suggestions.add(matched_ref)
-    for matched_name in difflib.get_close_matches(
-        ref, list(refs_by_name), n=n, cutoff=cutoff
-    ):
-        suggestions.update(refs_by_name[matched_name])
-    return sorted(suggestions)[:n]
+        entry_name = entry["name"]
+        ratio = max(
+            difflib.SequenceMatcher(None, ref, entry_ref).ratio(),
+            difflib.SequenceMatcher(None, ref, entry_name).ratio(),
+        )
+        if ratio >= cutoff:
+            prev = scored.get(entry_ref)
+            if prev is None or ratio > prev:
+                scored[entry_ref] = ratio
+    ranked = sorted(scored.items(), key=lambda item: (-item[1], item[0]))
+    return [entry_ref for entry_ref, _ in ranked[:n]]
 
 
 def find_entry(index: dict[str, Any], ref: str) -> dict[str, Any]:
