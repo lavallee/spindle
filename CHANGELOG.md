@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-17
+
+- Use `spindle-skills` as the PyPI distribution name; keep the `spindle` import, all four CLI entry points, and the existing marketplace identity.
+- Read the runtime version from the renamed distribution metadata.
+
 ## [0.12.0] - 2026-12-16
 
 - Added fast, read-only local diagnostics (`spindle doctor [--json] [--startup]`,

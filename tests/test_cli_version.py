@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import runpy
 import shutil
 import tomllib
 from pathlib import Path
@@ -29,6 +30,21 @@ def test_package_version_matches_pyproject() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert spindle.__version__ == pyproject["project"]["version"]
     assert "__version__" in spindle.__all__
+
+
+def test_runtime_looks_up_the_install_distribution(monkeypatch: pytest.MonkeyPatch) -> None:
+    from importlib import metadata
+
+    calls = []
+
+    def fake_version(name: str) -> str:
+        calls.append(name)
+        return {"spindle": "9.9.9", "spindle-skills": "8.8.8"}[name]
+
+    monkeypatch.setattr(metadata, "version", fake_version)
+    module = runpy.run_path(str(ROOT / "src/spindle/__init__.py"))
+    assert module["__version__"] == "8.8.8"
+    assert calls == ["spindle-skills"]
 
 
 @pytest.mark.parametrize(
