@@ -32,6 +32,7 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover
     import tomli as tomllib
 
+from . import expand as expand_mod
 from . import paths
 from .lifecycle import digest_path
 
@@ -80,6 +81,7 @@ class House:
     skill_roots: tuple[Path, ...]
     patterns: dict[str, Pattern] = field(default_factory=dict)
     expand_command: Path | None = None
+    expand_timeout_s: float = expand_mod.TIMEOUT_S
 
     def rules_text(self) -> str:
         return self.rules_file.read_text(encoding="utf-8").strip() + "\n"
@@ -156,10 +158,12 @@ def load(root: Path | None = None) -> House:
             rules=rules,
             skills=tuple(body.get("skills") or ()),
         )
-    expand = (raw.get("sourcing") or {}).get("expand")
+    sourcing = raw.get("sourcing") or {}
+    expand = sourcing.get("expand")
     return House(
         root=root,
         expand_command=(root / str(expand)).resolve() if expand else None,
+        expand_timeout_s=expand_mod.configured_timeout(sourcing.get("expand_timeout_s")),
         version=version,
         rules_file=rules_file,
         kernel=tuple((raw.get("kernel") or {}).get("skills") or ()),
