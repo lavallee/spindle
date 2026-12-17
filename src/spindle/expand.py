@@ -18,8 +18,8 @@ import math
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 TIMEOUT_S = 12.0
 MAX_TIMEOUT_S = 30.0

@@ -1,4 +1,4 @@
-# Spindle (v0.12.1)
+# Spindle (v0.12.2)
 
 > Spindle chooses, hands over, and tracks the skills coding agents use. A house
 > keeps a short list of rules and kernel skills always on in every harness; a
@@ -11,7 +11,7 @@ For the whole documentation in one file, read [docs/bundle.md](docs/bundle.md) (
 
 ## Install
 
-- CLI (`uv`): `uv tool install "git+https://github.com/lavallee/spindle@v0.12.1"`
+- CLI (`uv`): `uv tool install "git+https://github.com/lavallee/spindle@v0.12.2"`
 - Harness plugins (`lyra-forge/marketplace`):
   - Claude Code: `claude plugin marketplace add lyra-forge/marketplace && claude plugin install spindle@lyra-forge` (invoke `/spindle:spindle`)
   - Codex: `codex plugin marketplace add lyra-forge/marketplace && codex plugin add spindle@lyra-forge` (invoke `$spindle:spindle`)

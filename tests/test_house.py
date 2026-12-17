@@ -573,8 +573,9 @@ def test_inline_brief_embeds_at_most_two_skills_and_records_only_those(
     )
     assert any(c["selected"] for c in lukewarm["candidates"])  # fine as a path offer
 
-    import spindle.house_cli as cli
     from types import SimpleNamespace
+
+    import spindle.house_cli as cli
     monkeypatch.setattr(cli, "_select", lambda args: selection)
     args = SimpleNamespace(inline=True, unjudged="pointer", job=None, rules=False, json=True)
     capsys.readouterr()

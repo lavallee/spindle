@@ -266,7 +266,7 @@ requires-dist = [{ name = "sample-planning", specifier = "==0.1.0" }]
 
 [[package]]
 name = "spindle-skills"
-version = "0.12.1"
+version = "0.12.2"
 source = { editable = "." }
 
 [package.optional-dependencies]

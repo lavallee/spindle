@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-17
+
+- Let houses set a bounded deadline for optional query expansion, preserving the existing default and lexical fallback.
+
 ## [0.12.1] - 2026-12-17
 
 - Use `spindle-skills` as the PyPI distribution name; keep the `spindle` import, all four CLI entry points, and the existing marketplace identity.
