@@ -313,7 +313,10 @@ def _select(args):
     except house_mod.HouseError:
         house = None
     if args.expand == "auto":
-        phrases, note = expand_mod.expand(task, house.expand_command if house else None)
+        phrases, note = expand_mod.expand(
+            task, house.expand_command if house else None,
+            timeout_s=house.expand_timeout_s if house else expand_mod.TIMEOUT_S,
+        )
     return sourcing_mod.select(
         index, task, k=args.k, repo=repo, job=args.job, use_judge=args.judge,
         phrases=phrases, expand_note=note, house_root=house.root if house else None,

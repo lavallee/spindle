@@ -157,7 +157,13 @@ a *search expander*:
 ```toml
 [sourcing]
 expand = "bin/skill-queries"     # relative to the house directory
+expand_timeout_s = 12           # optional; maximum 30 seconds
 ```
+
+Spindle passes the effective deadline in `SPINDLE_EXPAND_TIMEOUT_S` to the
+expander process so wrappers can leave time for cleanup and output. Timeouts
+still fall back to searching the original task text.
+
 
 It is any executable that reads the task on stdin and prints a few short search
 phrases, one per line, naming the kinds of skill that would help; usually a

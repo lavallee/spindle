@@ -506,6 +506,27 @@ def test_expander_output_is_parsed_and_every_failure_means_no_expansion(tmp_path
     assert expand.expand("task", tmp_path / "missing")[0] == []
 
 
+def test_expander_budget_and_timeout_are_bounded(tmp_path):
+    import subprocess
+
+    from spindle import expand
+
+    seen = []
+
+    def timed_out(argv, **kwargs):
+        seen.append(kwargs)
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+    assert expand.expand("task", tmp_path / "expander", timeout_s=18, run=timed_out) == (
+        [], "expander timed out after 18s",
+    )
+    assert seen[0]["env"]["SPINDLE_EXPAND_TIMEOUT_S"] == "18.0"
+    assert seen[0]["timeout"] == 18
+    assert expand.configured_timeout(100) == 30
+    for bad in (None, True, "18", 0, float("inf"), float("nan")):
+        assert expand.configured_timeout(bad) == 12
+
+
 def test_expanded_phrases_recover_a_skill_the_task_text_misses(estate, capsys):
     index = catalog.sync(house.load())
     task = "The nightly job goes red now and then; make it green and keep it green."
@@ -516,11 +537,13 @@ def test_expanded_phrases_recover_a_skill_the_task_text_misses(estate, capsys):
     root = estate / "depot" / "house"
     (root / "bin").mkdir()
     script = root / "bin" / "queries"
-    script.write_text("#!/bin/sh\ncat >/dev/null\necho diagnose flaky failing test\n",
-                      "utf-8")
+    script.write_text(
+        '#!/bin/sh\ncat >/dev/null\n[ "$SPINDLE_EXPAND_TIMEOUT_S" = "18.0" ] || exit 3\n'
+        'echo diagnose flaky failing test\n', "utf-8",
+    )
     script.chmod(0o755)
     with root.joinpath("house.toml").open("a", encoding="utf-8") as handle:
-        handle.write('\n[sourcing]\nexpand = "bin/queries"\n')
+        handle.write('\n[sourcing]\nexpand = "bin/queries"\nexpand_timeout_s = 18\n')
     capsys.readouterr()
     assert main(["find", "--judge", "none", "--json", task]) == 0
     selection = json.loads(capsys.readouterr().out)
