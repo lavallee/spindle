@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [[package]]
@@ -254,8 +254,19 @@ version = "0.1.0"
 source = { editable = "examples/spindle-sample/packages/sample-planning" }
 
 [[package]]
-name = "spindle"
-version = "0.12.0"
+name = "spindle-sample"
+version = "0.1.0"
+source = { editable = "examples/spindle-sample/distributions/spindle-sample" }
+dependencies = [
+    { name = "sample-planning" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sample-planning", specifier = "==0.1.0" }]
+
+[[package]]
+name = "spindle-skills"
+version = "0.12.1"
 source = { editable = "." }
 
 [package.optional-dependencies]
@@ -274,17 +285,6 @@ requires-dist = [
     { name = "spindle-sample", marker = "extra == 'dev'", editable = "examples/spindle-sample/distributions/spindle-sample" },
 ]
 provides-extras = ["dev"]
-
-[[package]]
-name = "spindle-sample"
-version = "0.1.0"
-source = { editable = "examples/spindle-sample/distributions/spindle-sample" }
-dependencies = [
-    { name = "sample-planning" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "sample-planning", specifier = "==0.1.0" }]
 
 [[package]]
 name = "typing-extensions"

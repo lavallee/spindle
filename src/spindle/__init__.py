@@ -9,8 +9,8 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
 try:
-    __version__ = _pkg_version("spindle")
+    __version__ = _pkg_version("spindle-skills")
 except PackageNotFoundError:
-    __version__ = "0.12.0"
+    __version__ = "0.12.1"
 
 __all__ = ["__version__"]
