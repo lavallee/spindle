@@ -38,6 +38,7 @@ from . import materialize as materialize_mod
 from . import maintenance as maintenance_mod
 from . import ablation_runner as ablation_runner_mod
 from . import minimalism as minimalism_mod
+from . import route_qualification as route_qualification_mod
 from . import optimize as optimize_mod
 from . import operator as operator_mod
 from . import packages as packages_mod
@@ -3911,6 +3912,49 @@ def cmd_matrix_run(args) -> int:
     return 0 if not any(run["status"] == "error" for run in receipt["runs"]) else 2
 
 
+def cmd_route_validate(args) -> int:
+    try:
+        plan = route_qualification_mod.load_plan(args.plan)
+    except route_qualification_mod.RouteQualificationError as exc:
+        print(f"invalid route plan: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(plan.to_dict(), indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_route_decide(args) -> int:
+    try:
+        plan = route_qualification_mod.load_plan(args.plan)
+        output, receipt = route_qualification_mod.qualify(
+            plan, args.observations, receipt_path=args.receipt
+        )
+    except route_qualification_mod.RouteQualificationError as exc:
+        print(f"route qualification error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(receipt, indent=2, sort_keys=True))
+        return 0
+    decision = receipt["decision"]
+    print(f"route: {'qualified' if decision['qualified'] else 'not qualified'}")
+    print(f"  candidate: {plan.candidate['route']}")
+    print(f"  reference: {plan.reference['route']}")
+    for name in ("acceptance", "false_accept"):
+        endpoint = decision[name]
+        print(
+            f"  {name} bound: {endpoint['one_sided_95_lower_bound']}"
+            f" (needs >= -{endpoint['margin']})"
+        )
+    cost = decision["cost"]
+    print(
+        f"  {cost['basis']} per accepted, ratio upper bound:"
+        f" {cost['one_sided_95_upper_bound']} (needs < {cost['required_ratio']})"
+    )
+    for reason in decision["reasons"]:
+        print(f"  - {reason}")
+    print(f"receipt: {output}")
+    return 0
+
+
 def cmd_matrix_run_case(args) -> int:
     try:
         payload = ablation_runner_mod.run_from_env()
@@ -5281,6 +5325,25 @@ def main(argv=None, *, prog: str = "spindle", only: frozenset[str] | None = None
     matrix.add_argument("--write", action="store_true")
     matrix.add_argument("--json", action="store_true")
     matrix.set_defaults(func=cmd_matrix_freshness)
+
+    route_eval = evs.add_parser(
+        "route",
+        help="decide whether a cheaper route is non-inferior and costs less",
+    )
+    route_commands = route_eval.add_subparsers(dest="route_action", required=True)
+    route = route_commands.add_parser(
+        "validate", help="validate a plan and show what its case count can prove"
+    )
+    route.add_argument("plan")
+    route.set_defaults(func=cmd_route_validate)
+    route = route_commands.add_parser(
+        "decide", help="judge recorded observations and write a receipt; runs nothing"
+    )
+    route.add_argument("plan")
+    route.add_argument("observations", help="JSONL, one row per case, repeat and arm")
+    route.add_argument("--receipt")
+    route.add_argument("--json", action="store_true")
+    route.set_defaults(func=cmd_route_decide)
 
     distill_eval = evs.add_parser(
         "distill", help="classify package material and stage bounded trial revisions"
