@@ -11,38 +11,13 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lavallee.github.io/spindle/explorer.html">
 <meta property="og:site_name" content="Spindle">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Spindle Explorer — Skill-Routing &amp; Token-Budget Simulator">
 <meta name="twitter:description" content="See how Spindle cuts skill context overhead by ~95% and adapts rankings from helped/hurt usage receipts.">
 <link rel="alternate" type="text/markdown" href="llms.txt" title="Spindle llms.txt">
-<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="admiralty-oss.css">
-<script>
-(function () {
-  var saved = null;
-  try { saved = localStorage.getItem('spindle-theme'); } catch (e) {}
-  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-})();
-</script>
 <style>
 /* Explorer-specific Admiralty layout (zero CDNs) */
 :root { --sp-term-ok: #8ee5bc; }
-.exp-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  font: 500 12.5px/1.4 var(--data);
-  color: var(--mist);
-  margin: 0 0 24px;
-}
-.exp-meta span {
-  border-right: 1px solid var(--rule-d);
-  padding-right: 14px;
-}
-.exp-meta span:last-child { border-right: 0; padding-right: 0; }
-.exp-meta a { color: var(--white); }
-
 .exp-task-bar {
   display: flex;
   flex-wrap: wrap;
@@ -90,16 +65,12 @@
 }
 .exp-card-spindle {
   border-color: var(--stbd);
-  border-width: 1px 1px 1px 3px;
 }
 .exp-card-bloat {
   border-color: var(--port);
-  border-width: 1px 1px 1px 3px;
 }
 .exp-card-label {
   font: 600 11.5px/1.2 var(--data);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   margin: 0 0 6px;
 }
@@ -220,8 +191,6 @@
 .exp-pick-badge {
   display: inline-block;
   font: 600 11px/1.2 var(--data);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 2px 7px;
   border-radius: 3px;
   margin-left: 6px;
@@ -353,43 +322,44 @@
 @media (max-width: 720px) {
   .exp-budget-grid { grid-template-columns: 1fr; }
 }
+/* Reading text stays at 75ch; tables and panels use the full width. */
+.adm-main :is(p, .adm-source) { max-width: 75ch; }
 </style>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body id="top">
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">spindle</span></a> <span class="lf-ver">v0.12.2</span></div>
+    <div class="lf-links">
+      <a href="explorer.html" aria-current="page">Demo</a>
+      <a href="guide.html">Guide</a>
+      <a href="vs-skills-sh.html">Compare</a>
+      <a href="https://github.com/lavallee/spindle">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
 
 <header class="adm-hero-band">
   <div class="adm-wrap">
-    <nav class="adm-nav" aria-label="Primary">
-      <a class="adm-brand" href="index.html">
-        <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
-        <span class="adm-brand-name">spindle</span>
-        <span class="adm-ver">v0.12.2</span>
-      </a>
-      <div class="adm-nav-links">
-        <a href="index.html">Overview</a>
-        <a href="explorer.html" aria-current="page">Explorer</a>
-        <a href="vs-skills-sh.html">vs skills.sh</a>
-        <a href="rationale.html">Why</a>
-        <a href="house.html">House</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="lifecycle.html">Lifecycle</a>
-        <a href="guide.html">Guide</a>
-        <a href="https://github.com/lavallee/spindle">GitHub</a>
-        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
-      </div>
-    </nav>
 
     <div class="adm-hero">
-      <p class="adm-eyebrow">Interactive Simulator · Zero CDNs · Offline-First</p>
       <h1>Skill-Routing &amp; Token-Budget Explorer</h1>
       <p class="adm-lede">Pick a realistic agent task below to compare stuffing 25 catalog skills into every system prompt (~28k tokens/turn) against Spindle's on-demand routing (~1.4k tokens), then record helped/hurt feedback to watch rankings adapt.</p>
-
-      <div class="exp-meta">
-        <span>25-skill catalog (~28,150 tokens if always loaded)</span>
-        <span>Top-2 on-demand handoff (~1.4k tokens)</span>
-        <span>Live <code>usage.jsonl</code> feedback loop</span>
-        <span><a href="vs-skills-sh.html">Spindle vs. skills.sh →</a></span>
-      </div>
 
       <div class="exp-task-bar" role="tablist" aria-label="Pre-loaded agent tasks" id="task-tabs">
         <button class="exp-task-btn" type="button" role="tab" aria-selected="true" data-task="segfault">
@@ -549,58 +519,9 @@
   </div>
 </main>
 
-<footer class="adm-footer">
-  <div class="adm-wrap">
-    <div class="adm-footer-top">
-      <a class="adm-footer-brand" href="https://lyra-forge.com">
-        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
-        <span>Lyra Forge OSS</span>
-      </a>
-      <ul class="adm-siblings" aria-label="Lyra Forge open-source tools">
-        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-        <li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li>
-        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
-        <li><a href="https://lavallee.github.io/flip/">flip</a></li>
-        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
-        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-      </ul>
-    </div>
-    <div class="adm-footer-meta">
-      <span>Spindle v0.12.2 · <a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT License</a></span>
-      <span>
-        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
-        <a href="https://lavallee.github.io">lavallee.github.io</a> ·
-        <a href="https://github.com/lavallee/spindle">GitHub</a> ·
-        <a href="llms.txt">llms.txt</a> ·
-        <a href="bundle.md">bundle.md</a>
-      </span>
-    </div>
-  </div>
-</footer>
 
 <script>
 (function () {
-  // Day / Night Watch theme toggle
-  var themeBtn = document.getElementById('theme-toggle');
-  function syncThemeLabel() {
-    if (!themeBtn) return;
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    themeBtn.textContent = isDark ? 'Light' : 'Dark';
-  }
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      var next = isDark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('spindle-theme', next); } catch (e) {}
-      syncThemeLabel();
-    });
-    syncThemeLabel();
-  }
 
   var HOUSE_KERNEL_TOKENS = 320;
 
@@ -939,5 +860,23 @@
   render();
 })();
 </script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="https://github.com/lavallee/spindle">Source</a><a href="https://github.com/lavallee/spindle/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/spindle/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>spindle is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

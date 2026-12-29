@@ -106,8 +106,6 @@ Some skills belong in a harness's native list, or need more care than a file rea
 
 <!-- https://lavallee.github.io/spindle/rationale.html -->
 
-rationale
-
 ## Why not just install every good skill?
 
 Because the model chooses from the list you give it, and a longer list gets worse choices. Skills are easy to install and quietly expensive to select among, combine, keep current, and remove.
@@ -280,8 +278,6 @@ That's the payoff a pile can never give you: a skill set that is not just presen
 
 <!-- https://lavallee.github.io/spindle/house.html -->
 
-the house
-
 ## One set of rules, in every harness, on every machine.
 
 A house is a directory you keep under version control. It holds the rules every agent should follow, the few skills every agent should always have, and named patterns for kinds of project.
@@ -382,8 +378,6 @@ Add `--with-house-rules` to embed the full house rules in the repository, for en
 ---
 
 <!-- https://lavallee.github.io/spindle/catalog.html -->
-
-the catalog
 
 ## Hundreds of skills available. None of them in the way.
 
@@ -524,8 +518,6 @@ Every selection has a receipt, and every offered skill a digest, so an evaluator
 
 <!-- https://lavallee.github.io/spindle/lifecycle.html -->
 
-the vetting lifecycle
-
 ## Try first. Adopt deliberately. Keep evidence.
 
 Most skills are reached on demand from the catalog and never installed. For the ones that must live in a harness's native list, or that need more care, Spindle keeps a reversible chain from intent to exact runtime behavior. Temporary use is easy; durable custody has to be earned.
@@ -625,8 +617,6 @@ Spindle's reference matrices fail closed on unobserved runtime facts. The checke
 ---
 
 <!-- https://lavallee.github.io/spindle/how-it-works.html -->
-
-how it works
 
 ## From candidate intent to verified activation.
 
@@ -911,8 +901,6 @@ Everything is content-addressed, which is what makes the "extra step" cheap to r
 
 <!-- https://lavallee.github.io/spindle/evaluation.html -->
 
-evaluation
-
 ## Availability is not improvement.
 
 A projection can exist without loading, load under the wrong model or policy, and still fail to improve behavior. Spindle reports those gates separately, then evaluates paired or named-arm interventions on an exact runtime coordinate.
@@ -1126,8 +1114,6 @@ Repeated exploration, missing decisions, invalid assumptions, time to first corr
 ---
 
 <!-- https://lavallee.github.io/spindle/guide.html -->
-
-guide
 
 ## Using Spindle.
 

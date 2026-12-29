@@ -121,3 +121,20 @@ def test_root_llms_txt_matches_docs_llms_txt():
         assert page in docs_llms
     assert f"Spindle (v{spindle.__version__})" in root_llms
     assert mod.normalize_root_llms(root_llms) == docs_llms
+
+
+def test_every_page_has_the_shared_shell_and_the_homepage_links_the_documentation():
+    spec = importlib.util.spec_from_file_location("build_docs", ROOT / "scripts" / "build_docs.py")
+    build_docs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_docs)
+    badge = f'<span class="lf-ver">v{build_docs.project_version()}</span>'
+    for page in DOCS.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert text.count('<header class="lf-bar">') == 1, page.name
+        assert text.count('<footer class="lf-foot">') == 1, page.name
+        assert badge in text, page.name
+        assert "site-nav" not in text, page.name
+    home = (DOCS / "index.html").read_text(encoding="utf-8")
+    body = home[home.index("<main"):home.index("</main>")]
+    for name, _label, _title in build_docs.PAGES[1:]:
+        assert f'href="{name}"' in body, name

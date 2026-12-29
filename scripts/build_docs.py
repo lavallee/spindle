@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Build the documentation site's shared parts and its agent bundle.
 
-    python scripts/build_docs.py          # rewrite nav, page links, and docs/bundle.md
+    python scripts/build_docs.py          # rewrite page links, version badges, and docs/bundle.md
     python scripts/build_docs.py --check  # exit 1 if any of them is out of date
 
-Every page carries the same top navigation and previous/next links, written from
+The homepage's list of pages and every page's previous/next links are written from
 PAGES below, and docs/bundle.md is the pages' text converted to Markdown. Edit
 the pages, then run this; never edit the bundle by hand.
+
+The header and footer between the `lf:` markers, and docs/lf/, are shared by every
+Lyra Forge tool and written by estate_sync.py in lavallee/kit. This script keeps
+them as they are, except for the header's version, which it takes from
+pyproject.toml. A new page needs the markers before it will build.
 """
 
 from __future__ import annotations
@@ -23,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 SITE = "https://lavallee.github.io/spindle/"
 
-# (file, nav label, title used in previous/next links), in reading order.
+# (file, short label, title used in links), in reading order.
 PAGES = [
     ("index.html", "Overview", "Overview"),
     ("rationale.html", "Why", "Why a small house"),
@@ -35,7 +40,9 @@ PAGES = [
     ("guide.html", "Guide", "Using Spindle"),
 ]
 
-NAV = re.compile(r'(?:<!-- nav:begin -->.*?<!-- nav:end -->|<nav class="site-nav">.*?</nav>)', re.S)
+SHELL = ("head", "header", "footer")
+BADGE = re.compile(r'<span class="lf-ver">[^<]*</span>')
+PAGELIST = re.compile(r"<!-- pages:begin -->.*?<!-- pages:end -->", re.S)
 PAGENAV = re.compile(r'<nav class="pagenav">.*?</nav>', re.S)
 
 
@@ -44,44 +51,17 @@ def project_version() -> str:
     return str(data["project"]["version"])
 
 
-def nav_html(current: str) -> str:
-    current_mark = ' aria-current="page"'
+def pagelist_html() -> str:
     links = "\n".join(
-        f'    <a href="{name}"{current_mark if name == current else ""}>{label}</a>'
-        for name, label, _title in PAGES
+        f'    <li><a href="{name}">{escape(title)}</a></li>'
+        for name, _label, title in PAGES if name != "index.html"
     )
-    if current == "index.html":
-        version = escape(project_version())
-        return (
-            "<!-- nav:begin -->\n"
-            '<nav class="adm-nav" aria-label="Primary">\n'
-            '  <a class="adm-brand" href="index.html">\n'
-            '    <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">\n'
-            '    <span class="adm-brand-name">spindle</span>\n'
-            f'    <span class="adm-ver">v{version}</span>\n'
-            "  </a>\n"
-            '  <div class="adm-nav-links">\n'
-            f"{links}\n"
-            '    <a href="https://github.com/lavallee/spindle">GitHub</a>\n'
-            '    <button type="button" class="adm-theme-btn" id="theme-toggle" '
-            'aria-label="Toggle color theme">Dark</button>\n'
-            "  </div>\n"
-            "</nav>\n"
-            "<!-- nav:end -->"
-        )
     return (
-        "<!-- nav:begin -->\n"
-        '<nav class="site-nav">\n'
-        '  <a class="brand" href="index.html"><span class="spin"></span>spindle</a>\n'
-        '  <button class="nav-toggle" aria-label="Menu">menu</button>\n'
-        '  <div class="nav-links">\n'
-        f"{links}\n"
-        '    <a href="https://github.com/lavallee/spindle">GitHub</a>\n'
-        "  </div>\n"
-        '  <button data-theme-toggle class="nav-toggle" style="display:block;margin-left:auto" '
-        'aria-label="Toggle theme">theme</button>\n'
+        "<!-- pages:begin -->\n"
+        '<nav aria-label="Documentation pages">\n'
+        f"  <ol>\n{links}\n  </ol>\n"
         "</nav>\n"
-        "<!-- nav:end -->"
+        "<!-- pages:end -->"
     )
 
 
@@ -107,7 +87,7 @@ def pagenav_html(index: int) -> str:
 class _Markdown(HTMLParser):
     """Convert one page's <main> into plain Markdown for the agent bundle."""
 
-    SKIP = {"pagenav", "toc", "terminal-bar", "colophon", "site-nav", "n", "meta-row"}
+    SKIP = {"pagenav", "toc", "terminal-bar", "colophon", "sp-pages", "n", "meta-row"}
     TITLES = {"callout-title"}
     BLOCKS = {"p", "li", "dt", "dd", "h1", "h2", "h3", "h4", "tr", "aside", "div"}
 
@@ -246,13 +226,23 @@ def bundle() -> str:
 
 def built_pages() -> dict[Path, str]:
     result = {}
-    for index, (name, _label, _title) in enumerate(PAGES):
-        path = DOCS / name
+    order = [name for name, _label, _title in PAGES]
+    badge = f'<span class="lf-ver">v{escape(project_version())}</span>'
+    for path in sorted(DOCS.glob("*.html")):
+        name = path.name
         text = path.read_text(encoding="utf-8")
-        if not NAV.search(text) or not PAGENAV.search(text):
-            raise SystemExit(f"{name}: missing site nav or page nav")
-        text = NAV.sub(lambda _m: nav_html(name), text, count=1)
-        text = PAGENAV.sub(lambda _m: pagenav_html(index), text, count=1)
+        missing = [key for key in SHELL if f"<!-- lf:{key} -->" not in text]
+        if missing or not BADGE.search(text):
+            raise SystemExit(f"{name}: missing the shared header or footer (run estate_sync.py from lavallee/kit)")
+        text = BADGE.sub(lambda _m: badge, text)
+        if name in order:
+            if not PAGENAV.search(text):
+                raise SystemExit(f"{name}: missing page nav")
+            text = PAGENAV.sub(lambda _m: pagenav_html(order.index(name)), text, count=1)
+        if name == "index.html":
+            if not PAGELIST.search(text):
+                raise SystemExit(f"{name}: missing the pages:begin and pages:end markers")
+            text = PAGELIST.sub(lambda _m: pagelist_html(), text, count=1)
         result[path] = text
     return result
 
@@ -274,7 +264,7 @@ def main() -> int:
     for path, text in pages.items():
         path.write_text(text, encoding="utf-8")
     (DOCS / "bundle.md").write_text(bundle(), encoding="utf-8")
-    print(f"wrote nav for {len(PAGES)} pages and docs/bundle.md")
+    print(f"wrote links and versions for {len(pages)} pages and docs/bundle.md")
     return 0
 
 
