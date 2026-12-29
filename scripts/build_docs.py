@@ -8,8 +8,8 @@ The homepage's list of pages and every page's previous/next links are written fr
 PAGES below, and docs/bundle.md is the pages' text converted to Markdown. Edit
 the pages, then run this; never edit the bundle by hand.
 
-The header and footer between the `lf:` markers, and docs/lf/, are shared by every
-Lyra Forge tool and written by estate_sync.py in lavallee/kit. This script keeps
+The header and footer between the `lf:` markers, and docs/lf/, are shared with
+its sibling tools and written by estate_sync.py in lavallee/kit. This script keeps
 them as they are, except for the header's version, which it takes from
 pyproject.toml. A new page needs the markers before it will build.
 """

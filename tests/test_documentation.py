@@ -50,7 +50,8 @@ def test_public_html_parses_links_locally_and_routes_through_lifecycle():
         parser.feed(text)
         parser.close()
 
-        assert 'href="lifecycle.html"' in text
+        if name != "lifecycle.html":
+            assert 'href="lifecycle.html"' in text, name
         for target in parser.targets:
             parts = urlsplit(target)
             if parts.scheme or parts.netloc or target.startswith(("data:", "#")):

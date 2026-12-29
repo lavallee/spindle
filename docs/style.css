@@ -360,7 +360,7 @@
   color: var(--muted);
 }
 
-/* Article pages inside the shared Lyra Forge shell: the text starts on the
+/* Article pages inside the shared site shell: the text starts on the
    logo's left edge, and tables and figures may run to the right edge. */
 .article {
   max-width: calc(var(--lf-max) + 2 * var(--lf-pad));
