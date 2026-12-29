@@ -1,40 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html data-lf="page" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The skill lifecycle — Spindle</title>
 <meta name="description" content="Inspect, try, borrow, compose, verify, activate, evaluate, adopt, update, distill, and retire agent skills with exact ownership and evidence.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237aa2f7' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%237aa2f7'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="lib/artoo-kit/tokens.css">
 <link rel="stylesheet" href="lib/artoo-kit/base.css">
 <link rel="stylesheet" href="lib/artoo-kit/article.css">
 <link rel="stylesheet" href="lib/artoo-kit/components.css">
 <link rel="stylesheet" href="style.css">
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
-<!-- nav:begin -->
-<nav class="site-nav">
-  <a class="brand" href="index.html"><span class="spin"></span>spindle</a>
-  <button class="nav-toggle" aria-label="Menu">menu</button>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="rationale.html">Why</a>
-    <a href="house.html">House</a>
-    <a href="catalog.html">Catalog</a>
-    <a href="lifecycle.html" aria-current="page">Lifecycle</a>
-    <a href="how-it-works.html">How it works</a>
-    <a href="evaluation.html">Evaluation</a>
-    <a href="guide.html">Guide</a>
-    <a href="https://github.com/lavallee/spindle">GitHub</a>
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">spindle</span></a> <span class="lf-ver">v0.12.2</span></div>
+    <div class="lf-links">
+      <a href="explorer.html">Demo</a>
+      <a href="guide.html">Guide</a>
+      <a href="vs-skills-sh.html">Compare</a>
+      <a href="https://github.com/lavallee/spindle">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
   </div>
-  <button data-theme-toggle class="nav-toggle" style="display:block;margin-left:auto" aria-label="Toggle theme">theme</button>
-</nav>
-<!-- nav:end -->
-
+</header>
+<!-- /lf:header -->
 <main class="article">
   <header class="article-header">
-    <div class="article-kicker">the vetting lifecycle</div>
     <h1 class="article-title">Try first. Adopt deliberately. Keep evidence.</h1>
     <p class="article-dek">Most skills are reached on demand from the
     <a href="catalog.html">catalog</a> and never installed. For the ones that must
@@ -203,6 +208,23 @@
     MIT licensed · <a href="https://github.com/lavallee/spindle">github.com/lavallee/spindle</a>
   </footer>
 </main>
-<script src="lib/artoo-kit/kit.js"></script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="house.html">House</a><a href="catalog.html">Catalog</a><a href="how-it-works.html">How it works</a><a href="lifecycle.html">Lifecycle</a><a href="evaluation.html">Evaluation</a><a href="rationale.html">Rationale</a><a href="https://github.com/lavallee/spindle">Source</a><a href="https://github.com/lavallee/spindle/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/spindle/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>spindle is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

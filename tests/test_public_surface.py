@@ -27,6 +27,7 @@ SKIP_SUFFIXES = {
     ".sqlite",
     ".db",
     ".gz",
+    ".woff2",
 }
 
 PRIVATE_PATTERNS = [
@@ -47,11 +48,15 @@ PRIVATE_PATTERNS = [
 PUBLIC_DISTRIBUTION_IDENTIFIERS = (
     "ly" + "ra-" + "fo" + "rge/marketplace",
     "spindle@" + "ly" + "ra-" + "fo" + "rge",
-    "ly" + "ra-" + "fo" + "rge-favicon.svg",
     "ly" + "ra-" + "fo" + "rge.com",
     "Ly" + "ra " + "Fo" + "rge OSS",
     "Ly" + "ra " + "Fo" + "rge open-source tools",
     "Fo" + "rge hero/header ground",
+    # The shared site header and footer (docs/lf/ and the lf: regions).
+    "Ly" + "ra " + "Fo" + "rge open source",
+    ">Ly" + "ra " + "Fo" + "rge</a>",
+    "ly" + "ra-shell.css",
+    "ly" + "ra-shell.js",
 )
 
 

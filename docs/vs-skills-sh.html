@@ -11,41 +11,16 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lavallee.github.io/spindle/vs-skills-sh.html">
 <meta property="og:site_name" content="Spindle">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit">
 <meta name="twitter:description" content="Where Spindle wins (7-harness digest sync, eval-backed ranking, read-only doctor) and where simpler tools beat it.">
 <link rel="alternate" type="text/markdown" href="llms.txt" title="Spindle llms.txt">
-<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="admiralty-oss.css">
-<script>
-(function () {
-  var saved = null;
-  try { saved = localStorage.getItem('spindle-theme'); } catch (e) {}
-  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-})();
-</script>
 <style>
-.cmp-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  font: 500 12.5px/1.4 var(--data);
-  color: var(--mist);
-  margin: 0 0 24px;
-}
-.cmp-meta span {
-  border-right: 1px solid var(--rule-d);
-  padding-right: 14px;
-}
-.cmp-meta span:last-child { border-right: 0; padding-right: 0; }
-.cmp-meta a { color: var(--white); }
-
 .cmp-tldr {
   background: var(--night);
   border: 1px solid var(--rule-d);
-  border-left: 3px solid var(--magenta-d);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
+  max-width: calc(75ch + 42px);
   padding: 18px 20px;
   color: var(--white);
   font-size: 16px;
@@ -71,8 +46,6 @@
   border-radius: var(--radius);
   padding: 20px 22px;
 }
-.cmp-verdict-win { border-top: 3px solid var(--stbd); }
-.cmp-verdict-lose { border-top: 3px solid var(--port); }
 .cmp-verdict-box h3 {
   font: 400 24px/1.2 var(--display);
   margin: 0 0 12px;
@@ -117,6 +90,7 @@
   border-bottom: 2px solid var(--port);
 }
 
+.adm-row > * { min-width: 0; }
 .cmp-pre {
   background: var(--night);
   color: var(--white);
@@ -131,43 +105,44 @@
 @media (max-width: 720px) {
   .cmp-verdict-grid { grid-template-columns: 1fr; }
 }
+/* Reading text stays at 75ch; tables and panels use the full width. */
+.adm-main :is(p, .adm-source) { max-width: 75ch; }
 </style>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/spindle/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body id="top">
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">spindle</span></a> <span class="lf-ver">v0.12.2</span></div>
+    <div class="lf-links">
+      <a href="explorer.html">Demo</a>
+      <a href="guide.html">Guide</a>
+      <a href="vs-skills-sh.html" aria-current="page">Compare</a>
+      <a href="https://github.com/lavallee/spindle">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
 
 <header class="adm-hero-band">
   <div class="adm-wrap">
-    <nav class="adm-nav" aria-label="Primary">
-      <a class="adm-brand" href="index.html">
-        <img src="lyra-forge-favicon.svg" alt="" width="28" height="28">
-        <span class="adm-brand-name">spindle</span>
-        <span class="adm-ver">v0.12.2</span>
-      </a>
-      <div class="adm-nav-links">
-        <a href="index.html">Overview</a>
-        <a href="explorer.html">Explorer</a>
-        <a href="vs-skills-sh.html" aria-current="page">vs skills.sh</a>
-        <a href="rationale.html">Why</a>
-        <a href="house.html">House</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="lifecycle.html">Lifecycle</a>
-        <a href="guide.html">Guide</a>
-        <a href="https://github.com/lavallee/spindle">GitHub</a>
-        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
-      </div>
-    </nav>
 
     <div class="adm-hero">
-      <p class="adm-eyebrow">Answer-First Comparison · Spindle v0.12.2 · MIT</p>
-      <h1>Spindle vs. skills.sh vs. Raw AGENTS.md vs. pre-commit</h1>
+      <h1>Spindle vs. skills.sh, AGENTS.md and pre-commit</h1>
       <p class="adm-lede">Each tool solves a different layer of coding-agent hygiene. Use the simplest tool that matches your fleet size — and combine them where their jobs do not overlap.</p>
-
-      <div class="cmp-meta">
-        <span>Updated for Spindle v0.12.2</span>
-        <span>7 native harnesses</span>
-        <span>Zero third-party execution</span>
-        <span><a href="explorer.html">Try the Token-Budget Explorer →</a></span>
-      </div>
 
       <div class="cmp-tldr" role="region" aria-label="Short answer">
         <strong>Short answer:</strong> Pick <code>skills.sh</code> for a one-liner public skill install into a single repo or harness. Pick raw <code>AGENTS.md</code> / <code>CLAUDE.md</code> when you only maintain a handful of static rules in one repo. Pick <code>pre-commit</code> for hard, deterministic lint and formatting gates. Pick <strong>Spindle</strong> when you run multiple coding-agent harnesses, need digest-verified house rules synced across 7 runtimes, want a large commit-pinned skill catalog searched on demand without bloating every turn's prompt, or want held-out evals and usage receipts to govern which skills stay.
@@ -341,65 +316,35 @@
       </ul>
 
       <div class="adm-source">
-        <strong>See the token math live:</strong> Open the <a href="explorer.html">Interactive Skill-Routing &amp; Token-Budget Explorer</a> to compare 25 always-loaded skills against Spindle's top-2 on-demand handoff, or install v0.12.2 via the <a href="guide.html">Quickstart Guide</a>.
+        <strong>See the token math live:</strong> Open the <a href="explorer.html">Interactive Skill-Routing &amp; Token-Budget Explorer</a> to compare 25 always-loaded skills against Spindle's top-2 on-demand handoff, or install v0.12.2 via the <a href="guide.html">Quickstart Guide</a>. To vet a skill before you install it, see the <a href="lifecycle.html">lifecycle</a>.
       </div>
     </section>
 
   </div>
 </main>
 
-<footer class="adm-footer">
-  <div class="adm-wrap">
-    <div class="adm-footer-top">
-      <a class="adm-footer-brand" href="https://lyra-forge.com">
-        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
-        <span>Lyra Forge OSS</span>
-      </a>
-      <ul class="adm-siblings" aria-label="Lyra Forge open-source tools">
-        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-        <li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li>
-        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
-        <li><a href="https://lavallee.github.io/flip/">flip</a></li>
-        <li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li>
-        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-      </ul>
-    </div>
-    <div class="adm-footer-meta">
-      <span>Spindle v0.12.2 · <a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT License</a></span>
-      <span>
-        <a href="https://lyra-forge.com">lyra-forge.com</a> ·
-        <a href="https://lavallee.github.io">lavallee.github.io</a> ·
-        <a href="https://github.com/lavallee/spindle">GitHub</a> ·
-        <a href="llms.txt">llms.txt</a> ·
-        <a href="bundle.md">bundle.md</a>
-      </span>
-    </div>
-  </div>
-</footer>
 
 <script>
 (function () {
-  var themeBtn = document.getElementById('theme-toggle');
-  function syncThemeLabel() {
-    if (!themeBtn) return;
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    themeBtn.textContent = isDark ? 'Light' : 'Dark';
-  }
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      var next = isDark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('spindle-theme', next); } catch (e) {}
-      syncThemeLabel();
-    });
-    syncThemeLabel();
-  }
 })();
 </script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="house.html">House</a><a href="catalog.html">Catalog</a><a href="how-it-works.html">How it works</a><a href="lifecycle.html">Lifecycle</a><a href="evaluation.html">Evaluation</a><a href="rationale.html">Rationale</a><a href="https://github.com/lavallee/spindle">Source</a><a href="https://github.com/lavallee/spindle/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/spindle/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/spindle/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/" aria-current="page">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>spindle is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

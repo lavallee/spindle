@@ -2,27 +2,6 @@
    Never hardcode a color; reference a kit token. No gradients, no shadows,
    no emoji — the house style of the family. */
 
-/* -- brand as a link ------------------------------------------------------- */
-.site-nav a.brand {
-  color: var(--text);
-  font-weight: 700;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  letter-spacing: -0.01em;
-}
-.site-nav a.brand:hover { background: none; color: var(--accent); }
-.site-nav a.brand .spin {
-  display: inline-block;
-  width: 0.62em;
-  height: 0.62em;
-  margin-right: 0.45em;
-  border: 1.5px solid var(--accent);
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(45deg);
-  vertical-align: baseline;
-}
-
 /* -- title meta row -------------------------------------------------------- */
 .meta-row {
   display: flex;
@@ -198,8 +177,6 @@
 .ledger .tag {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   display: block;
   margin-bottom: var(--sp-1);
@@ -224,8 +201,6 @@
 .pagenav .dir {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 .pagenav .ttl { display: block; margin-top: var(--sp-1); font-weight: 650; }
@@ -240,8 +215,6 @@
   color: var(--accent);
 }
 
-/* Eight nav items: keep each label on one line. */
-.site-nav .nav-links a { white-space: nowrap; }
 .stage .mod { overflow-wrap: anywhere; }
 
 /* Tables never push the page sideways on a phone. */
@@ -386,3 +359,26 @@
   font-size: var(--text-xs);
   color: var(--muted);
 }
+
+/* Article pages inside the shared site shell: the text starts on the
+   logo's left edge, and tables and figures may run to the right edge. */
+.article {
+  max-width: calc(var(--lf-max) + 2 * var(--lf-pad));
+  margin: 0 auto;
+  padding: 0 var(--lf-pad) var(--sp-16);
+}
+@media (min-width: 941px) {
+  .article {
+    grid-template-columns:
+      [full-start breakout-start prose-start] minmax(0, var(--measure)) [prose-end]
+      4rem minmax(0, 18rem) [margin-end]
+      minmax(0, 1fr) [breakout-end full-end];
+  }
+  .article > :is(pre, table, .terminal) { grid-column: prose-start / margin-end; }
+  .article > .article-table { grid-column: full; }
+}
+@media (max-width: 940px) {
+  .article { padding: 0 var(--lf-pad) var(--sp-12); }
+}
+.article-header { margin: var(--sp-12) 0 var(--sp-8); }
+.article-title { text-wrap: balance; }
