@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- Added `spindle eval route validate|decide`: judges from recorded observations
+  whether a cheaper route is non-inferior on acceptance and false accepts and
+  costs less per accepted task. A small, flawless cohort cannot prove a tight
+  margin, and unknown costs block. See `docs/skill-evaluations.md`.
+
 ## [0.12.2] - 2026-12-17
 
 - Let houses set a bounded deadline for optional query expansion, preserving the existing default and lexical fallback.

@@ -231,6 +231,86 @@ origin, variant tuple, and baseline tuple in binding history.
 binding coordinate. Spindle owns both decisions. An external finding system can
 observe the receipts, but cannot evaluate or bind on Spindle's behalf.
 
+## Route qualification
+
+Promotion asks whether a skill is better. Replacing a route asks whether a
+cheaper one is no worse by more than a margin you fix in advance, and whether it
+costs less per accepted task. `spindle eval route` answers that from recorded
+observations. It runs no model and changes no routing.
+
+```toml
+schema = "spindle.route-qualification/v1"
+id = "coding-routine-cheap"
+task_class = "coding-routine"
+repeats = 1
+acceptance_margin = 0.05      # required: the workload owner's tolerance
+false_accept_margin = 0.05    # required
+cost_basis = "cash_usd"       # or notional_usd, or quota:<unit>
+min_cost_reduction = 0.20     # required
+valid_days = 7
+
+[candidate]
+route = "opencode:cheap"
+model = "served-model-id"
+harness = "opencode"
+harness_build = "2.2.5"
+
+[reference]
+route = "claude-cli:strong"
+model = "served-model-id"
+harness = "claude-cli"
+harness_build = "..."
+
+[[cases]]
+id = "case-001"
+split = "held_out"
+```
+
+Observations are JSONL, one row per case, repeat and arm:
+
+```json
+{"case_id": "case-001", "repeat": 1, "arm": "candidate",
+ "accepted": true, "gate_passed": true, "unavailable": false,
+ "costs": {"cash_usd": 0.012, "notional_usd": null, "quota": {"plan-units": 3}},
+ "coordinate": {"route": "...", "model": "...", "harness": "...", "harness_build": "..."},
+ "observed_at": "2026-12-20T12:00:00+00:00", "evidence": "job or receipt id"}
+```
+
+`accepted` comes from a check independent of the route's own gate, such as hidden
+tests. `costs` cover the whole policy for that task: retries, critics and repairs
+included. `null` means unknown. A route that was out of quota or offline is
+`unavailable`, and counts as not accepted.
+
+A candidate qualifies only when all of these hold on held-out cases:
+
+- **Acceptance** is non-inferior: the one-sided 95% lower bound on the paired
+  difference is within `acceptance_margin`.
+- **False accepts** (gate passed, independent check failed) are non-inferior
+  within `false_accept_margin`.
+- **Cost per accepted task** is lower: the 95% upper bound on the
+  candidate/reference ratio, from a bootstrap over cases, is below
+  `1 - min_cost_reduction`. Cash, notional and quota are reported separately and
+  never added. An unknown cost blocks, and so does a reference that cost nothing
+  on the chosen basis.
+- **Coverage** is complete: at least 24 held-out cases, every pair present, and
+  every observation on the declared route, model and harness build.
+
+The promotion bound is not safe here. When both routes pass every case its
+standard error is zero, so it would prove any margin from a handful of easy
+cases. This gate uses one value per case and applies the Bonett-Price adjustment
+for paired proportions. It then caps the result with an exact binomial bound: on
+the loss rate when the candidate has no wins, otherwise `1 - 0.05^(1/n)`. A
+flawless run therefore proves a margin of 0.117 with 24
+cases, 0.05 with 59, and 0.01 with 299. `validate` prints how many cases your
+margins need. The receipt also shows the unadjusted statistics.
+
+The result expires `valid_days` after its oldest held-out observation.
+
+```bash
+spindle eval route validate plan.toml
+spindle eval route decide plan.toml observations.jsonl
+```
+
 ## Named-arm minimalism evaluations
 
 The original `schema_version = 1` format remains the small paired
